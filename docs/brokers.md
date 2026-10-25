@@ -37,3 +37,22 @@ All adapters implement `app.core.interfaces.Broker` and are exercised by ONE con
 sandbox / demo are deliberately manual: create trade-only keys, link them through `link_broker(...)` (which rejects
 withdraw-capable Bybit keys and records the trade-only attestation for Dhan/MT5), then place the smallest order on the
 demo account and confirm the lifecycle printed by `scripts/phase0_demo_execution.py` matches the venue UI.
+
+## Linking a local MetaTrader 5 account
+No cloud service (MetaApi) is involved: the backend drives the MetaTrader 5 terminal installed on the same Windows PC through
+the official `MetaTrader5` package.
+
+1. Install MetaTrader 5 and the package: `uv sync --extra mt5`. Switch on **Algo Trading** in the terminal.
+2. If the terminal is not auto-detected, set `HNYZON_MT5_TERMINAL_PATH` to its `terminal64.exe`.
+3. Settings > Broker accounts > Link an account > MetaTrader 5: enter the **login** (account number), the **master/trading
+   password** (not the investor password) and the **server** name exactly as in the MT5 login window, tick the trade-only
+   attestation, then *Verify and link*. The three values go to the encrypted vault; the adapter reads them only when it has to
+   log the terminal in (first call, or after the terminal was switched to another account).
+4. One terminal holds one account, so one MT5 account is linked per installation; unlink it before linking another.
+
+| Message | Meaning |
+|---|---|
+| MT5 rejected the login | wrong account number, password or server name |
+| terminal could not be started | MetaTrader 5 is not installed / path wrong (`HNYZON_MT5_TERMINAL_PATH`) |
+| cannot trade (investor password) | use the master password |
+| declared DEMO but terminal is a REAL account | pick the matching environment |

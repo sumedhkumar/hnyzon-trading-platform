@@ -390,3 +390,10 @@ Copy-Item deploy/.env.example deploy/.env ; uv run python scripts/dev.py up   # 
 * Trigger dedupe key is `TriggerEvent.dedupe_key()`; the DB enforces `unique(tenant_id, dedupe_key)`.
 * Sanitizer for untrusted text belongs in `app.data`; `NewsItem.sanitized` is the flag the context builder will require.
 * Seed instrument values (lot sizes, margins) are illustrative; verify against each broker before live use.
+
+
+## MT5 local login (Login / Password / Server)
+* `REQUIRED_FIELDS[MT5] = (login, password, server)`; `Mt5Broker(credentials=..., terminal_path=...)` logs the local terminal in
+  (`initialize`/`login`), re-logs in if the terminal switched account, refuses investor passwords, warns if Algo Trading is off.
+* New setting `HNYZON_MT5_TERMINAL_PATH`; link API refuses a second MT5 account (409). Settings UI renders the three fields.
+* Still NOT verified against a real terminal: do the demo-account run described in `docs/brokers.md`.
