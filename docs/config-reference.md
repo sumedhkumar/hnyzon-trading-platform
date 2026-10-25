@@ -10,6 +10,8 @@ All variables use the `HNYZON_` prefix.
 | `HNYZON_ENVIRONMENT` | `Environment` | `'PAPER'` | Environment badge: PAPER, DEMO or LIVE. |
 | `HNYZON_LIVE_EXECUTION_ENABLED` | `bool` | `False` | Master switch for real-money execution. Must stay false until Phase 3 gates pass. |
 | `HNYZON_MT5_TERMINAL_PATH` | `str \| None` | `None` | Path to the local MetaTrader 5 terminal64.exe; empty lets the MetaTrader5 package find the installed terminal. |
+| `HNYZON_SETUP_WIZARD_ENABLED` | `bool` | `True` | Show the first-run screen that connects MT5 and TradingView and applies default limits until that is done. |
+| `HNYZON_TRADINGVIEW_BRIDGE_DIR` | `str \| None` | `None` | Folder of the local TradingView MCP bridge (contains src/server.js); empty looks for ./tradingview-bridge next to the project. |
 | `HNYZON_REGION_FLAGS` | `dict` | `{}` | Per-region feature flags, e.g. {'IN_LIVE_DHAN': false} (FR-M11-08). |
 | `HNYZON_DATABASE_URL` | `str` | `'sqlite+aiosqlite:///./hnyzon.sqlite3'` | SQLAlchemy async URL. Postgres in production, SQLite for the self-host edition. |
 | `HNYZON_REDIS_URL` | `str \| None` | `None` | Redis URL for cache, rate limits and SSE fan-out; optional. |
@@ -17,6 +19,8 @@ All variables use the `HNYZON_` prefix.
 | `HNYZON_DEFAULT_TENANT_NAME` | `str` | `'default'` | Tenant created on first run in self-host mode. |
 | `HNYZON_SINGLE_TENANT` | `bool` | `True` | Self-host: tenancy collapsed to the default tenant. |
 | `HNYZON_FINNHUB_API_KEY` | `pydantic.types.SecretStr \| None` | `None` | Finnhub API key; when absent news falls back to RSS. |
+| `HNYZON_NEWS_SOURCE` | `str` | `'static'` | Headline source: static (empty, offline/tests) | live (Finnhub when a key is set, else free RSS). |
+| `HNYZON_SENTIMENT_SCORER` | `str` | `'lexicon'` | Headline scorer: lexicon (built in) | finbert (local model, needs the `ml` extra; falls back to lexicon). |
 | `HNYZON_NEWS_FEEDS_FILE` | `str \| None` | `None` | YAML overriding the bundled RSS feed list (verify URLs). |
 | `HNYZON_NSE_HOLIDAYS_FILE` | `str \| None` | `None` | YAML of NSE trading holidays per year; a missing year is treated as closed. |
 | `HNYZON_CALENDAR_FEED_URL` | `str \| None` | `None` | Weekly economic calendar JSON feed URL (verify before use). |

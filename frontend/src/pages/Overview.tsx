@@ -1,8 +1,7 @@
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, CircleHelp, XCircle } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api/client";
-import { useLoad } from "../api/hooks";
+import type { BrokerInfo } from "../api/types";
 import { useShell } from "../shell/context";
 import { Badge } from "../ui/Badge";
 import { Orb } from "../ui/Orb";
@@ -46,41 +45,61 @@ function Ring({ passed, total, tone }: { passed: number; total: number; tone: "o
   );
 }
 
-interface Guide {
-  steps: { id: string; label: string; done: boolean; detail: string; required: boolean }[];
-  complete: boolean;
-  live_trading_off: boolean;
-  live_note: string;
-}
-
-/** The first-run guide: shown until the required steps are done, never offers a way to turn real money on. */
-function GettingStarted() {
-  const { data } = useLoad<Guide>((s) => api.get("/api/v1/onboarding", s));
-  if (!data || data.complete) return null;
-  const done = data.steps.filter((s) => s.done).length;
+/** Proof that each broker link is alive: connection state plus what the account really holds. */
+function Accounts({ brokers }: { brokers: BrokerInfo[] }) {
   return (
-    <section className="card" aria-label="Getting started" data-testid="getting-started">
-      <div className="row">
-        <h2 style={{ margin: 0 }}>Getting started</h2>
-        <span className="muted right mono">
-          {done} of {data.steps.length} done
-        </span>
+    <section aria-labelledby="accounts-h" className="stack" data-testid="accounts">
+      <div className="section-head">
+        <h2 id="accounts-h">Connected accounts</h2>
       </div>
-      <div className="progress" style={{ margin: "0.7rem 0" }} aria-hidden>
-        <i style={{ width: `${(100 * done) / Math.max(1, data.steps.length)}%` }} />
+      <div className="grid cols-2">
+        {brokers.map((b) => {
+          const a = b.account;
+          const pnl = a ? Number(a.realized_pnl_today) : 0;
+          return (
+            <div className="card" key={b.key} data-testid={`account-${b.key}`}>
+              <div className="row">
+                <h3 style={{ margin: 0 }}>{b.label || b.key}</h3> <Badge>{b.environment}</Badge>
+                <span className="right">
+                  <Badge tone={b.connected ? "ok" : "bad"}>{b.connected ? "connected" : "not connected"}</Badge>
+                </span>
+              </div>
+              <p className="muted mono" style={{ margin: ".25rem 0 .75rem" }}>
+                {b.venue.toUpperCase()} {b.account_ref} — {b.detail}
+              </p>
+              {a ? (
+                <div className="grid cols-2">
+                  <div>
+                    <span className="eyebrow">Balance</span>
+                    <div className="mono" style={{ fontSize: "1.4rem" }}>
+                      {num(a.balance)} <small>{a.currency}</small>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="eyebrow">Realised P&amp;L today</span>
+                    <div className={`mono ${pnl > 0 ? "pos" : pnl < 0 ? "neg" : ""}`} style={{ fontSize: "1.4rem" }}>
+                      {signed(a.realized_pnl_today)} <small>{a.currency}</small>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="eyebrow">Equity</span>
+                    <div className="mono">{num(a.equity)}</div>
+                  </div>
+                  <div>
+                    <span className="eyebrow">Floating P&amp;L</span>
+                    <div className="mono">{signed(a.floating_pnl)}</div>
+                  </div>
+                  <p className="muted" style={{ gridColumn: "1 / -1", margin: 0 }}>
+                    Read from the account at {time(a.as_of)}
+                  </p>
+                </div>
+              ) : (
+                <p className="muted">{b.connected ? "Balance not available yet." : "Balance is shown once the account is reachable."}</p>
+              )}
+            </div>
+          );
+        })}
       </div>
-      <p className="muted">{data.live_note}</p>
-      <ul className="checks">
-        {data.steps.map((s) => (
-          <li key={s.id}>
-            <CheckIcon ok={s.done ? true : s.required ? false : null} />
-            <span>
-              <strong>{s.label}</strong>
-              {s.required ? "" : " (optional for now)"} — {s.done ? "done" : s.detail}
-            </span>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
@@ -106,7 +125,8 @@ export default function Overview() {
         <h1>Overview</h1>
         <p className="muted">Safety first, then what the system decided today and why.</p>
       </div>
-      <GettingStarted />
+
+      <Accounts brokers={o.brokers} />
 
       <section aria-labelledby="safe-h" className="stack">
         <div className="section-head">

@@ -6,11 +6,12 @@ phrases cannot steer the number. Known limit: the lexicon is instrument-agnostic
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Sequence
 from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 import yaml
 
@@ -62,6 +63,64 @@ class LexiconScorer:
 
     async def score_many(self, texts: Sequence[str]) -> list[Decimal]:
         return [self.score(t) for t in texts]
+
+
+class FinbertScorer:
+    """FinBERT (ProsusAI/finbert) run locally: free, no key, no text leaves the machine.
+
+    Score = P(positive) - P(negative), quantised like the lexicon scorer. ``transformers`` + ``torch`` are the optional
+    ``ml`` extra and the model (~440 MB) downloads on first use, so both are imported/loaded lazily. If either is missing
+    or inference fails, scoring falls back to ``fallback`` (the lexicon) rather than blocking a decision.
+    """
+
+    name = "finbert"
+
+    def __init__(
+        self,
+        *,
+        model: str = "ProsusAI/finbert",
+        pipeline: Any | None = None,
+        fallback: SentimentScorer | None = None,
+    ) -> None:
+        self._model, self._pipe, self._fallback = model, pipeline, fallback or LexiconScorer()
+        self._lock = asyncio.Lock()
+
+    def _load(self) -> Any:
+        if self._pipe is None:
+            from transformers import pipeline  # type: ignore[import-not-found,unused-ignore]
+
+            self._pipe = pipeline(
+                "text-classification",
+                model=self._model,
+                top_k=None,
+                truncation=True,
+                max_length=128,
+            )
+        return self._pipe
+
+    def _run(self, texts: Sequence[str]) -> list[Decimal]:
+        out: list[Decimal] = []
+        for row in self._load()(list(texts)):
+            p = {r["label"].lower(): Decimal(str(r["score"])) for r in row}
+            out.append(
+                (p.get("positive", Decimal(0)) - p.get("negative", Decimal(0))).quantize(
+                    _Q, ROUND_HALF_EVEN
+                )
+            )
+        return out
+
+    async def score_many(self, texts: Sequence[str]) -> list[Decimal]:
+        if not texts:
+            return []
+        try:
+            async with (
+                self._lock
+            ):  # one model instance; inference is blocking, so off the event loop
+                return await asyncio.to_thread(self._run, texts)
+        except (
+            Exception
+        ):  # missing extra, no network for the first download, OOM: degrade, never block
+            return await self._fallback.score_many(texts)
 
 
 def aggregate(scores: Sequence[Decimal]) -> Decimal | None:

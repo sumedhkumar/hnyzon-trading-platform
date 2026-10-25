@@ -6,7 +6,7 @@
 instruments:
   - canonical: XAUUSD
     aliases: [GOLD, XAUUSD, XAU/USD, GC1!]
-    news_keywords: [gold, XAUUSD, bullion]
+    news_keywords: [gold price, gold futures, XAUUSD, bullion]
     currencies: [USD]
     market_type: metal
     venues:

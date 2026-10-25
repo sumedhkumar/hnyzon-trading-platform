@@ -135,13 +135,13 @@ async def test_static_provider_is_point_in_time_and_keyword_relevant(clock: Fake
     clock.set(NOW)
     p = StaticNewsProvider(
         clock,
-        [h("Gold surges on safe-haven demand", 60), h("Bitcoin ETF inflows rise", 30),
-         h("Gold slips after Fed comments", -30)],  # published AFTER now
+        [h("Gold price surges on safe-haven demand", 60), h("Bitcoin ETF inflows rise", 30),
+         h("Gold price slips after Fed comments", -30)],  # published AFTER now
         scorer=LexiconScorer(),
     )  # fmt: skip
     assert isinstance(p, NewsProvider)
     live = await p.fetch("XAUUSD")
-    assert [i.headline for i in live.items] == ["Gold surges on safe-haven demand"]
+    assert [i.headline for i in live.items] == ["Gold price surges on safe-haven demand"]
     replay = await p.fetch("XAUUSD", as_of=NOW + timedelta(hours=2))
     assert len(replay.items) == 2  # the later headline becomes visible only once as_of passes it
     btc = await p.fetch("BTCUSDT")
@@ -204,7 +204,7 @@ async def test_rss_query_uses_instrument_keywords_and_scores(clock: FakeClock) -
     p = _rss_provider(clock, handler, [FeedSpec("google_news", "https://g/?q={query}", "all", False)],
                       scorer=LexiconScorer())  # fmt: skip
     bundle = await p.fetch("XAUUSD", max_age=timedelta(hours=2))
-    assert "%22gold%22" in seen[0] and "OR" in seen[0]
+    assert "%22gold+price%22" in seen[0] and "OR" in seen[0]
     assert len(bundle.items) == 1 and bundle.aggregate_sentiment == D("0.800")
     assert bundle.source == "rss" and bundle.stale is False
 

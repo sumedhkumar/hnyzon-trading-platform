@@ -4,7 +4,8 @@ Two failure policies live side by side and must not be confused:
 * the BLACKOUT filter fails OPEN when the feed is down (trading is not blocked), but says so in
   ``BlackoutResult.note`` and ``CalendarWindow.feed_ok=False`` so it is visible downstream;
 * RISK-LIMIT inputs (prices, spread, ATR, positions) fail CLOSED: see app.data.health.
-The weekly feed shape (FairEconomy / Forex Factory JSON) is doc-derived, NOT live-verified.
+The weekly feed shape (FairEconomy / Forex Factory JSON) was live-verified on 2026-10-25 (95 events parsed);
+the next-week file only exists late in the week, so a 404 there is normal.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from app.data.providers.base import LIVE_TICK_TOLERANCE, resolve_as_of
 from app.data.resilience import ResilientCall
 
 _RANK = {Impact.LOW: 0, Impact.MEDIUM: 1, Impact.HIGH: 2}
-DEFAULT_FEED_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"  # verify before use
+DEFAULT_FEED_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 
 
 @runtime_checkable

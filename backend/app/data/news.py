@@ -418,12 +418,13 @@ def default_news_provider(
     scorer: SentimentScorer | None = None,
     master: InstrumentMaster | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    feeds: Sequence[FeedSpec] | None = None,
 ) -> NewsProvider:
     """Finnhub when a key is configured, otherwise RSS (FR-M1-05)."""
     scorer = scorer or LexiconScorer()
     if finnhub_key is not None and finnhub_key.get_secret_value():
         return FinnhubNews(clock, finnhub_key, master=master, transport=transport, scorer=scorer)
-    return RssNews(clock, master=master, transport=transport, scorer=scorer)
+    return RssNews(clock, feeds=feeds, master=master, transport=transport, scorer=scorer)
 
 
 def digest(item: NewsItem) -> str:

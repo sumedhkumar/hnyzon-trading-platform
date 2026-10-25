@@ -4801,6 +4801,122 @@
         ]
       }
     },
+    "/api/v1/setup/start": {
+      "post": {
+        "description": "Apply the default risk limits and a starter strategy (only where none exist yet), routed to the linked MT5 account.",
+        "operationId": "start_api_v1_setup_start_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Start Api V1 Setup Start Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/v1/setup/status": {
+      "get": {
+        "operationId": "setup_status_api_v1_setup_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Setup Status Api V1 Setup Status Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Setup Status",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/v1/setup/tradingview": {
+      "delete": {
+        "operationId": "disconnect_tradingview_api_v1_setup_tradingview_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Disconnect Tradingview Api V1 Setup Tradingview Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Disconnect Tradingview",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/v1/setup/tradingview/connect": {
+      "post": {
+        "operationId": "connect_tradingview_api_v1_setup_tradingview_connect_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Connect Tradingview Api V1 Setup Tradingview Connect Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Connect Tradingview",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
+    "/api/v1/setup/tradingview/skip": {
+      "post": {
+        "operationId": "skip_tradingview_api_v1_setup_tradingview_skip_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Skip Tradingview Api V1 Setup Tradingview Skip Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Skip Tradingview",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
     "/api/v1/skills": {
       "get": {
         "operationId": "list_skills_api_v1_skills_get",

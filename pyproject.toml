@@ -37,6 +37,11 @@ mt5 = [
     "metatrader5>=5.0.6231 ; sys_platform == 'win32'",
 ]
 
+ml = [
+    "transformers>=4.40",
+    "torch>=2.2",
+]
+
 [dependency-groups]
 dev = [
   "pytest>=8.2",

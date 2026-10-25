@@ -1059,3 +1059,47 @@ async def test_the_first_run_guide_walks_through_the_safe_order_and_keeps_real_m
     assert {s["id"]: s["done"] for s in after["steps"]}["limits"] is True and after[
         "complete"
     ] is True
+
+
+async def test_first_run_setup_links_mt5_then_starts_with_default_limits_and_a_paper_strategy(
+    rig: Rig,
+) -> None:
+    from app.brokers.paper import PaperBroker, PaperConfig
+    from app.core.enums import Environment
+
+    class GoodBroker(PaperBroker):
+        async def verify_credentials(self) -> str:
+            return self.config.account_ref
+
+    rig.stack.broker_factory = lambda venue, env, tenant, refs: GoodBroker(
+        rig.clock,
+        rig.stack.providers.get(venue),
+        config=PaperConfig(account_ref="mt5-****9917", environment=Environment.PAPER),
+    )
+    before = await rig.get("/api/v1/setup/status")
+    assert before["mt5"]["linked"] is False and before["ready"] is False
+    early = await rig.client.post("/api/v1/setup/start")
+    assert early.status_code == 409
+    await rig.post(
+        "/api/v1/settings/brokers",
+        {
+            "venue": "mt5",
+            "environment": "PAPER",
+            "label": "MT5 demo",
+            "attest_trade_only": True,
+            "credentials": {"login": "5057859917", "password": "pw-1", "server": "MetaQuotes-Demo"},
+        },
+        expect=201,
+    )
+    skipped = await rig.post("/api/v1/setup/tradingview/skip", {}, expect=200)
+    assert skipped["tradingview"]["skipped"] is True and skipped["ready"] is False
+    done = await rig.post("/api/v1/setup/start", {}, expect=200)
+    assert done["ready"] is True and done["started"] is True
+    again = await rig.post(
+        "/api/v1/setup/start", {}, expect=200
+    )  # idempotent: nothing is created twice
+    assert again["ready"] is True
+    strategies = (await rig.get("/api/v1/strategies"))["items"]
+    assert len(strategies) == 1 and strategies[0]["state"] == "paper"
+    limits = await rig.get("/api/v1/settings/limits")
+    assert "EURUSD" in limits["effective"]["allowed_instruments"]

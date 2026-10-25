@@ -13,3 +13,8 @@ node_modules/
 frontend/dist/
 .hypothesis/
 frontend/*.tsbuildinfo
+
+# local runtime state (database, vault, key) and logs
+.local/
+.local_run.log
+.full_tests.log

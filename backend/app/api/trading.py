@@ -6,6 +6,7 @@ The overview is built around three questions a new user must answer in ten secon
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -328,6 +329,40 @@ async def reconcile_now(
     return state
 
 
+async def _broker_row(handle: Any) -> dict[str, Any]:
+    """One linked account: is it reachable, and what does it actually hold (balance, equity, today's realised P&L)."""
+    try:
+        health = await handle.broker.healthcheck()
+        ok, detail = health.ok, health.detail or "reachable"
+    except Exception as exc:
+        ok, detail = False, f"unreachable ({type(exc).__name__})"
+    row: dict[str, Any] = {
+        "key": handle.key,
+        "venue": handle.venue.value,
+        "environment": handle.environment.value,
+        "label": handle.label,
+        "connected": ok,
+        "detail": detail,
+        "account_ref": handle.account_ref,
+        "account": None,
+    }
+    if ok:
+        try:
+            acct = await asyncio.wait_for(handle.broker.account(), timeout=8)
+            row["account"] = {
+                "currency": acct.currency,
+                "balance": str(acct.balance),
+                "equity": str(acct.equity),
+                "realized_pnl_today": str(acct.realized_pnl_today),
+                "floating_pnl": str(acct.floating_pnl),
+                "free_margin": None if acct.free_margin is None else str(acct.free_margin),
+                "as_of": acct.as_of.isoformat(),
+            }
+        except Exception as exc:
+            row["detail"] = f"{detail}; balance unavailable ({type(exc).__name__})"
+    return row
+
+
 # ---- overview ---------------------------------------------------------------------------------------------------------------------------------------
 @router.get("/overview")
 async def overview(
@@ -359,24 +394,7 @@ async def overview(
         f"{settings.environment.value}"
         + (" (real money)" if settings.environment.value == "LIVE" else " (no real money)"),
     )
-    brokers = []
-    for handle in stack.brokers.all():
-        try:
-            health = await handle.broker.healthcheck()
-            ok, detail = health.ok, health.detail or "reachable"
-        except Exception as exc:
-            ok, detail = False, f"unreachable ({type(exc).__name__})"
-        brokers.append(
-            {
-                "key": handle.key,
-                "venue": handle.venue.value,
-                "environment": handle.environment.value,
-                "label": handle.label,
-                "connected": ok,
-                "detail": detail,
-                "account_ref": handle.account_ref,
-            }
-        )
+    brokers = list(await asyncio.gather(*(_broker_row(h) for h in stack.brokers.all())))
     check(
         "brokers",
         "Broker connections",

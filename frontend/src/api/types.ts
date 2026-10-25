@@ -27,6 +27,15 @@ export interface BrokerInfo {
   connected: boolean;
   detail: string;
   account_ref: string;
+  account?: {
+    currency: string;
+    balance: string;
+    equity: string;
+    realized_pnl_today: string;
+    floating_pnl: string;
+    free_margin: string | null;
+    as_of: string;
+  } | null;
 }
 
 export interface DecisionSummary {

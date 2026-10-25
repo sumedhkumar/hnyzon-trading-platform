@@ -59,7 +59,7 @@ POLICY: dict[tuple[str, str], Permission | _Public] = {
     ("GET", "/api/v1/analytics/costs"): P.READ, ("GET", "/api/v1/analytics/equity"): P.READ, ("GET", "/api/v1/analytics/journal-health"): P.READ,
     ("GET", "/api/v1/analytics/metrics"): P.READ, ("GET", "/api/v1/analytics/kpis"): P.READ,
     ("GET", "/api/v1/settings/limits"): P.READ, ("GET", "/api/v1/settings/brokers"): P.READ, ("GET", "/api/v1/settings/notifications"): P.READ,
-    ("GET", "/api/v1/settings/secrets"): P.READ,
+    ("GET", "/api/v1/settings/secrets"): P.READ, ("GET", "/api/v1/setup/status"): P.READ,
     ("GET", "/api/v1/auth/me"): P.READ, ("POST", "/api/v1/auth/mfa/begin"): P.READ, ("POST", "/api/v1/auth/mfa/confirm"): P.READ,
     ("GET", "/api/v1/compliance"): P.READ, ("GET", "/api/v1/onboarding"): P.READ, ("GET", "/api/v1/compliance/documents/{document}"): P.READ, ("GET", "/api/v1/usage"): P.READ,
     # ---- trading actions ----
@@ -80,6 +80,8 @@ POLICY: dict[tuple[str, str], Permission | _Public] = {
     ("POST", "/api/v1/skills/{slug}/versions"): P.SKILLS_WRITE,
     ("POST", "/api/v1/skills/proposals/{proposal_id}/approve"): P.SKILLS_WRITE, ("POST", "/api/v1/skills/proposals/{proposal_id}/reject"): P.SKILLS_WRITE,
     ("PUT", "/api/v1/settings/limits"): P.LIMITS_WRITE,
+    ("POST", "/api/v1/setup/tradingview/connect"): P.BROKERS_WRITE, ("POST", "/api/v1/setup/tradingview/skip"): P.BROKERS_WRITE,
+    ("DELETE", "/api/v1/setup/tradingview"): P.BROKERS_WRITE, ("POST", "/api/v1/setup/start"): P.LIMITS_WRITE,
     ("POST", "/api/v1/settings/brokers"): P.BROKERS_WRITE, ("DELETE", "/api/v1/settings/brokers/{key}"): P.BROKERS_WRITE,
     ("PUT", "/api/v1/settings/secrets/{name}"): P.SECRETS_WRITE, ("DELETE", "/api/v1/settings/secrets/{name}"): P.SECRETS_WRITE,
     ("GET", "/api/v1/webhook-credentials"): P.SECRETS_WRITE, ("POST", "/api/v1/webhook-credentials"): P.SECRETS_WRITE,

@@ -36,6 +36,7 @@ from app.core.interfaces import Clock, IdGenerator, LLMProvider
 from app.core.logging import get_logger
 from app.core.models import (
     CalendarWindow,
+    ChartContext,
     MarketSnapshot,
     NewsBundle,
     RiskDecision,
@@ -43,6 +44,7 @@ from app.core.models import (
 )
 from app.core.strategy_config import StrategyConfig
 from app.data.calendar import BlackoutResult, CalendarService, blackout, relevant_events
+from app.data.chart import ChartBridge
 from app.data.errors import DataError
 from app.data.health import assess as assess_health
 from app.data.news import NewsProvider
@@ -95,6 +97,7 @@ class PipelineDeps:
     snapshot_builder: Callable[[object], SnapshotBuilder]  # data venue -> builder
     master: InstrumentMaster
     news: NewsProvider | None = None
+    chart: ChartBridge | None = None
     calendar: CalendarService | None = None
     memory: MemoryRecall = field(default_factory=NullMemory)
     risk_inputs: RiskInputsAssembler | None = None
@@ -300,6 +303,20 @@ class DecisionPipeline:
         relevant = tuple(relevant_events(window, event.instrument, d.master))
         return window.model_copy(update={"events": relevant}), result
 
+    async def _chart(self, event: TriggerEvent, e: JournalEntry) -> ChartContext:
+        if self._d.chart is None:
+            return ChartContext()
+        try:
+            ctx = await self._d.chart.capture(event.instrument, event.timeframe)
+        except Exception as exc:  # a broken chart bridge must never break a trade decision
+            e.note(f"chart unavailable ({type(exc).__name__})")
+            return ChartContext()
+        if ctx.available:
+            e.note(f"chart: {len(ctx.indicator_values)} indicator values from TradingView")
+        elif ctx.note and ctx.note != "no chart bridge configured":
+            e.note(f"chart unavailable ({ctx.note})")
+        return ctx
+
     async def _ai_verdict(
         self,
         event: TriggerEvent,
@@ -336,6 +353,7 @@ class DecisionPipeline:
         except Exception as exc:
             skills = []
             e.note(f"skills unavailable ({type(exc).__name__})")
+        chart_ctx = await self._chart(event, e)
         inputs = ContextInputs(
             event=event,
             strategy_name=strategy_name,
@@ -346,6 +364,7 @@ class DecisionPipeline:
             recalled=recalled,
             track_record=track,
             skills=skills,
+            chart_indicators=tuple((i.name, str(i.value)) for i in chart_ctx.indicator_values),
             now=d.clock.now(),
         )
         builder = ContextPackBuilder(d.context_budget_tokens)

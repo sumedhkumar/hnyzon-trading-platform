@@ -13,7 +13,7 @@ import asyncio
 import contextlib
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import time, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -45,10 +45,12 @@ from app.core.models import TriggerEvent
 from app.core.models.ops import Notification
 from app.data.calendar import CalendarService, StaticCalendar, WeeklyJsonCalendar
 from app.data.market_hours import HolidayCalendar, MarketHours
-from app.data.news import NewsProvider, StaticNewsProvider
+from app.data.news import NewsProvider, StaticNewsProvider, default_news_provider, load_feeds
 from app.data.providers.demo import DemoProvider
 from app.data.providers.registry import ProviderRegistry
+from app.data.sentiment import FinbertScorer
 from app.data.snapshot import SnapshotBuilder
+from app.data.tradingview import SwitchableChartBridge
 from app.execution.executor import Executor
 from app.execution.killswitch_store import KillSwitchStore
 from app.execution.outcomes import OutcomeRecorder
@@ -78,7 +80,7 @@ from app.pipeline.journal import DecisionJournal, JournalEntry
 from app.pipeline.orchestrator import DecisionPipeline, PipelineDeps, ProgressEvent
 from app.pipeline.risk_inputs import CalibrationSource, RiskInputsAssembler
 from app.pipeline.track_record import DbTrackRecord
-from app.platform import audit, backup
+from app.platform import audit, backup, tradingview_setup
 from app.platform.auth import AuthProvider, LocalAuth
 from app.platform.auth_factory import build_auth
 from app.platform.billing import BillingProvider, RazorpayBilling, StripeBilling
@@ -167,6 +169,7 @@ class Stack:
     live_gate: PlatformLiveGate
     billing: dict[str, BillingProvider]
     impersonation: ImpersonationService | None
+    chart: SwitchableChartBridge = field(default_factory=SwitchableChartBridge)
 
     async def tenants(self) -> list[uuid.UUID]:
         if self.settings.single_tenant:
@@ -194,6 +197,9 @@ class Stack:
                     actor="system:boot",
                 )
         await self.restore_brokers()
+        await tradingview_setup.restore(
+            self.chart, self.clock, self.vault, self.settings.tradingview_bridge_dir
+        )
         if not self.settings.supervisors_enabled:
             return
         if self.settings.embedded_dispatcher:
@@ -222,6 +228,7 @@ class Stack:
                     log.error("broker_restore_failed", key=key, exc_type=type(exc).__name__)
 
     async def stop(self) -> None:
+        await self.chart.disconnect()
         await self.supervisor.stop()
         await self.runtime.stop()
 
@@ -288,9 +295,21 @@ def _hours(settings: Settings) -> MarketHours:
     return MarketHours(holidays)
 
 
+def _news_source(settings: Settings, clock: Clock, master: InstrumentMaster) -> NewsProvider:
+    if settings.news_source != "live":
+        return StaticNewsProvider(clock, [], master=master)
+    feeds = load_feeds(Path(settings.news_feeds_file)) if settings.news_feeds_file else None
+    scorer = FinbertScorer() if settings.sentiment_scorer == "finbert" else None
+    return default_news_provider(
+        clock, finnhub_key=settings.finnhub_api_key, master=master, feeds=feeds, scorer=scorer
+    )
+
+
 def _calendar_source(settings: Settings, clock: Clock) -> Any:
     if settings.calendar_feed_url:
         return WeeklyJsonCalendar(clock, url=settings.calendar_feed_url)
+    if settings.news_source == "live":  # live mode includes the free FairEconomy weekly feed
+        return WeeklyJsonCalendar(clock)
     return StaticCalendar([])
 
 
@@ -671,7 +690,7 @@ def build_stack(
     assembler = RiskInputsAssembler(
         db, clock, brokers, limits, kill_switch, equity, track, calibration_override or calibration
     )
-    news_provider = news or StaticNewsProvider(clock, [], master=master)
+    news_provider = news or _news_source(settings, clock, master)
     calendar = CalendarService(_calendar_source(settings, clock), clock)
 
     async def progress(event: ProgressEvent) -> None:
@@ -753,12 +772,13 @@ def build_stack(
                 ),
             )
 
+    chart = SwitchableChartBridge()
     deps = PipelineDeps(
         db=db, clock=clock, ids=ids, llm=llm, prices=prices, usage=usage, prompts=PromptRegistry(), skills=skills,
         journal=DecisionJournal(db, clock, ids), track=track, snapshot_builder=lambda venue: ref[0].snapshot_builder(venue), master=master,
         news=news_provider, calendar=calendar, memory=memory, risk_inputs=assembler, executor=executor,
         archive=resolved_archive, progress=progress, on_pause=_pause_hook(pause_strategy), on_result=announce,
-        context_budget_tokens=settings.context_token_budget,
+        context_budget_tokens=settings.context_token_budget, chart=chart,
     )  # fmt: skip
     pipeline = DecisionPipeline(deps)
     runtime = build_runtime(
@@ -831,7 +851,7 @@ def build_stack(
         baselines=baselines, review=review, lifecycle=lifecycle, pipeline=pipeline, runtime=runtime, rule_runner=rule_runner, prefs=prefs, notifications=notifications,
         approvals=approvals, supervisor=supervisor, scheduler=scheduler, exec_supervisor=exec_supervisor, archive=deps.archive, paper=paper, notify=notify,
         broker_factory=broker_factory or default_factory(clock, vault, master, mt5_terminal_path=settings.mt5_terminal_path), auth=auth, local_auth=local_auth, compliance=compliance, quotas=quotas,
-        privacy=privacy, live_gate=live_gate, billing=billing, impersonation=impersonation,
+        privacy=privacy, live_gate=live_gate, billing=billing, impersonation=impersonation, chart=chart,
     )  # fmt: skip
     ref.append(stack)
     return stack

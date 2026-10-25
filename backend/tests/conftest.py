@@ -11,8 +11,12 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.clock import FakeClock, SequentialIdGenerator
+from app.core.config import Settings
 from app.platform.db.session import Database
 from tests.dbutil import migrate_up
+
+# Tests are hermetic: a developer's .env (live news, FinBERT) must never reach the network from a test run.
+Settings.model_config["env_file"] = None
 
 APP_ROLE_PASSWORD = "app_pw"  # throwaway test-database credential
 

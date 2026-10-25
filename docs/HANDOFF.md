@@ -397,3 +397,10 @@ Copy-Item deploy/.env.example deploy/.env ; uv run python scripts/dev.py up   # 
   (`initialize`/`login`), re-logs in if the terminal switched account, refuses investor passwords, warns if Algo Trading is off.
 * New setting `HNYZON_MT5_TERMINAL_PATH`; link API refuses a second MT5 account (409). Settings UI renders the three fields.
 * Still NOT verified against a real terminal: do the demo-account run described in `docs/brokers.md`.
+
+
+## First-run setup (connect MT5 + TradingView, then start)
+* `scripts/run_local.py` / `run_app.bat` start the real app on this PC (state in `.local/`: SQLite db, vault, key). First screen = `frontend/src/pages/Setup.tsx`, gated by `GET /api/v1/setup/status` (`wizard`; switch off with `HNYZON_SETUP_WIZARD_ENABLED=false`; `e2e_server.py` has it off unless `--wizard`).
+* `POST /setup/start` applies default risk limits (every instrument that has an MT5 mapping) and a starter strategy (EURUSD M15, paper state) routed to the linked MT5 account; idempotent. The old Getting-started card is gone from Overview (the `/onboarding` endpoint remains).
+* TradingView: `app/data/mcp_stdio.py` (stdio MCP client) + `app/data/tradingview.py` drive the local `tradingview-bridge` (Node, CDP on port 9222). A decision now reads the visible indicator values of the user chart (`[CHART INDICATORS]` in the chart analyst context). The bridge sets the chart symbol/timeframe to the decision instrument. Screenshots are not used yet.
+* Not verified end to end: linking with a real MT5 password through the screen, and a full decision using TradingView values.

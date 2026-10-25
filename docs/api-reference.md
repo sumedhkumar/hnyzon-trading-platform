@@ -116,6 +116,16 @@ Mutating calls take a JSON body (even an empty `{}`); unknown fields are rejecte
 | PUT | `/api/v1/settings/secrets/{name}` | Put Secret |
 | GET | `/api/v1/status` | Status-page stub (FR-M12-08): no tenant data, safe to expose. |
 
+## setup
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/api/v1/setup/start` | Apply the default risk limits and a starter strategy (only where none exist yet), routed to the linked MT5 account. |
+| GET | `/api/v1/setup/status` | Setup Status |
+| DELETE | `/api/v1/setup/tradingview` | Disconnect Tradingview |
+| POST | `/api/v1/setup/tradingview/connect` | Connect Tradingview |
+| POST | `/api/v1/setup/tradingview/skip` | Skip Tradingview |
+
 ## strategies
 
 | Method | Path | What it does |

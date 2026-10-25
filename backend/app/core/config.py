@@ -53,7 +53,7 @@ class _FileSource(PydanticBaseSettingsSource):
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="HNYZON_", extra="ignore", frozen=True)
+    model_config = SettingsConfigDict(env_prefix="HNYZON_", env_file=(str(Path(__file__).resolve().parents[3] / ".env"), ".env"), extra="ignore", frozen=True)
 
     environment: Environment = Field(
         default=Environment.PAPER, description="Environment badge: PAPER, DEMO or LIVE."
@@ -65,6 +65,14 @@ class Settings(BaseSettings):
     mt5_terminal_path: str | None = Field(
         default=None,
         description="Path to the local MetaTrader 5 terminal64.exe; empty lets the MetaTrader5 package find the installed terminal.",
+    )
+    setup_wizard_enabled: bool = Field(
+        default=True,
+        description="Show the first-run screen that connects MT5 and TradingView and applies default limits until that is done.",
+    )
+    tradingview_bridge_dir: str | None = Field(
+        default=None,
+        description="Folder of the local TradingView MCP bridge (contains src/server.js); empty looks for ./tradingview-bridge next to the project.",
     )
     region_flags: dict[str, bool] = Field(
         default_factory=dict,
@@ -87,6 +95,14 @@ class Settings(BaseSettings):
     # --- Module 2: data layer ------------------------------------------------------------
     finnhub_api_key: SecretStr | None = Field(
         default=None, description="Finnhub API key; when absent news falls back to RSS."
+    )
+    news_source: str = Field(
+        default="static",
+        description="Headline source: static (empty, offline/tests) | live (Finnhub when a key is set, else free RSS).",
+    )
+    sentiment_scorer: str = Field(
+        default="lexicon",
+        description="Headline scorer: lexicon (built in) | finbert (local model, needs the `ml` extra; falls back to lexicon).",
     )
     news_feeds_file: str | None = Field(
         default=None, description="YAML overriding the bundled RSS feed list (verify URLs)."

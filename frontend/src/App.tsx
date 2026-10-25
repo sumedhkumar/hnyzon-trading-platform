@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import { AuthProvider, useAuth } from "./api/auth";
@@ -17,6 +17,8 @@ import Overview from "./pages/Overview";
 import Positions from "./pages/Positions";
 import ReviewPage from "./pages/Review";
 import Settings from "./pages/Settings";
+import Setup, { type SetupStatus } from "./pages/Setup";
+import { api } from "./api/client";
 import { SkillEditor, SkillList } from "./pages/Skills";
 import { StrategyList, StrategyPage } from "./pages/Strategies";
 import Triggers from "./pages/Triggers";
@@ -26,8 +28,22 @@ const Markets = lazy(() => import("./pages/Markets")); // the chart library is o
 /** Nothing behind the sign-in screen is requested until there is a session (or the server runs without login, for development). */
 function Gate() {
   const { status, loading } = useAuth();
+  const signedIn = !!status && (status.mode === "none" || status.authenticated);
+  const [setup, setSetup] = useState<SetupStatus | null>(null);
+  const [setupChecked, setSetupChecked] = useState(false);
+  const finished = useCallback(() => setSetup(null), []);
+  useEffect(() => {
+    if (!signedIn) return;
+    api
+      .get<SetupStatus>("/api/v1/setup/status")
+      .then((r) => setSetup(r.wizard ? r : null))
+      .catch(() => setSetup(null))
+      .finally(() => setSetupChecked(true));
+  }, [signedIn]);
   if (loading) return <p role="status" className="muted" style={{ padding: "1rem" }}>Loading…</p>;
   if (status && status.mode !== "none" && !status.authenticated) return <Login />;
+  if (!setupChecked) return <p role="status" className="muted" style={{ padding: "1rem" }}>Loading…</p>;
+  if (setup) return <Setup initial={setup} onDone={finished} />;
   return (
     <ShellProvider>
       <Routes>

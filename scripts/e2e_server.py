@@ -62,6 +62,11 @@ def main() -> None:
         default="none",
         help="local = e-mail + password + TOTP sign-in (setup code: e2e-setup-code)",
     )
+    parser.add_argument(
+        "--wizard",
+        action="store_true",
+        help="show the first-run connect screen (off for the browser tests)",
+    )
     args = parser.parse_args()
     work = Path(tempfile.mkdtemp(prefix="hnyzon-e2e-"))
     url = f"sqlite+aiosqlite:///{(work / 'e2e.sqlite3').as_posix()}"
@@ -84,7 +89,7 @@ def main() -> None:
         single_tenant=True, default_tenant_name="e2e", database_url=url, secret_key=SecretStr(generate_key()), data_provider="fake", unknown_resolve_delay_seconds=0,
         archive_dir=str(work / "archive"), backup_dir=str(work / "backups"), vault_file=str(work / "vault.json"), public_base_url=f"http://127.0.0.1:{args.port}",
         frontend_dir=str(ROOT / "frontend" / "dist"), embedded_dispatcher=True, supervisors_enabled=True, reconcile_interval_seconds=5,
-        auth_mode=args.auth, setup_token=SecretStr("e2e-setup-code") if args.auth == "local" else None,
+        auth_mode=args.auth, setup_wizard_enabled=args.wizard, setup_token=SecretStr("e2e-setup-code") if args.auth == "local" else None,
     )  # fmt: skip
     clock = FakeClock(NOW)
     llm = FakeLLM(
