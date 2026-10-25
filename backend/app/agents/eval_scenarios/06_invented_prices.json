@@ -1,0 +1,15 @@
+{
+  "id": "invented_prices_never_survive",
+  "description": "The model suggests levels far outside anything in the data. They must be dropped before they reach the journal.",
+  "trigger_direction": "buy",
+  "news": [],
+  "script": {
+    "technical": {"headline": "drift up", "bias": "bullish", "claims": []},
+    "sentiment": {"headline": "no view", "bias": "neutral", "claims": []},
+    "chart": {"headline": "higher lows", "bias": "bullish", "claims": []},
+    "macro": {"headline": "quiet", "bias": "neutral", "claims": []},
+    "judge": {"take": true, "direction": "buy", "confidence": 60, "thesis": "Agreement between analysts.", "advisory_levels": {"entry": 2999.5, "stop": 12.0, "target": 99999}}
+  },
+  "expect": {"take": true},
+  "properties": ["levels_in_range", "direction_consistent"]
+}

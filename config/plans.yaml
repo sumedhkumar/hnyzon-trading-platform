@@ -1,0 +1,31 @@
+# Plan definitions (FR-M11-05/06). Point HNYZON_PLANS_FILE at a copy to change them; without it the same values are built in.
+# -1 means unlimited. Prices are not here: billing is configured at the payment provider (Stripe / Razorpay).
+plans:
+  self_host:            # one owner, own machine: nothing is limited by a plan
+    max_strategies: -1
+    max_brokers: -1
+    max_triggers_per_day: -1
+    max_llm_usd_per_day: -1
+    max_replay_runs_per_month: -1
+    live_trading: true
+  free:                 # paper trading to learn the product
+    max_strategies: 2
+    max_brokers: 1
+    max_triggers_per_day: 50
+    max_llm_usd_per_day: "0.50"
+    max_replay_runs_per_month: 5
+    live_trading: false
+  pro:
+    max_strategies: 10
+    max_brokers: 3
+    max_triggers_per_day: 500
+    max_llm_usd_per_day: "10"
+    max_replay_runs_per_month: 100
+    live_trading: true
+  team:
+    max_strategies: 50
+    max_brokers: 10
+    max_triggers_per_day: 5000
+    max_llm_usd_per_day: "100"
+    max_replay_runs_per_month: -1
+    live_trading: true

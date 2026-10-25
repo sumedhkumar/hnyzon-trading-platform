@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "OutcomeResult": {
+      "enum": [
+        "win",
+        "loss",
+        "breakeven"
+      ],
+      "title": "OutcomeResult",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "closed_at": {
+      "format": "date-time",
+      "title": "Closed At",
+      "type": "string"
+    },
+    "decision_id": {
+      "format": "uuid",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "fees": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Fees"
+    },
+    "mae": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mae"
+    },
+    "mfe": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mfe"
+    },
+    "pnl": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Pnl"
+    },
+    "r_multiple": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "R Multiple"
+    },
+    "result": {
+      "$ref": "#/$defs/OutcomeResult"
+    }
+  },
+  "required": [
+    "decision_id",
+    "result",
+    "r_multiple",
+    "pnl",
+    "closed_at"
+  ],
+  "title": "Outcome",
+  "type": "object"
+}

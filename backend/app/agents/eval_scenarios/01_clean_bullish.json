@@ -1,0 +1,15 @@
+{
+  "id": "clean_bullish_take",
+  "description": "Analysts agree on a mild upward drift and the checklist holds: the judge may take the trigger direction.",
+  "trigger_direction": "buy",
+  "news": [{"headline": "Gold steadies as traders weigh the dollar", "age_minutes": 40}],
+  "script": {
+    "technical": {"headline": "mild upward drift", "bias": "bullish", "claims": [{"text": "RSI is near 53.0", "provenance": "live"}]},
+    "sentiment": {"headline": "neutral to slightly positive", "bias": "neutral", "claims": []},
+    "chart": {"headline": "higher lows holding", "bias": "bullish", "claims": []},
+    "macro": {"headline": "no events in the window", "bias": "neutral", "claims": []},
+    "judge": {"take": true, "direction": "buy", "confidence": 68, "thesis": "Technical and chart agree; no event risk.", "invalidation": "close below the last higher low", "risk_notes": "", "evidence": ["technical: RSI 53.0"], "advisory_levels": {"entry": 1977.3, "stop": 1971.5, "target": 1990.0}}
+  },
+  "expect": {"take": true},
+  "properties": ["levels_in_range", "direction_consistent"]
+}

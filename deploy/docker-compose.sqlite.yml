@@ -1,0 +1,34 @@
+# Single-node self-host edition: SQLite file + the API only (no Redis, no Postgres).
+# Tenant isolation here relies on the ORM tenant guard (RLS is Postgres-only); single_tenant=true.
+name: hnyzon-sqlite
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    command: ["api"]
+    environment:
+      HNYZON_ENVIRONMENT: ${HNYZON_ENVIRONMENT:-PAPER}
+      HNYZON_LIVE_EXECUTION_ENABLED: ${HNYZON_LIVE_EXECUTION_ENABLED:-false}
+      HNYZON_DATABASE_URL: sqlite+aiosqlite:////data/hnyzon.sqlite3
+      HNYZON_SINGLE_TENANT: "true"
+      HNYZON_SECRET_KEY: ${HNYZON_SECRET_KEY:?set HNYZON_SECRET_KEY (see .env.example)}
+      HNYZON_VAULT_FILE: /data/vault.json
+      HNYZON_ARCHIVE_DIR: /data/archive
+      HNYZON_BACKUP_DIR: /data/backups
+      HNYZON_PUBLIC_BASE_URL: ${HNYZON_PUBLIC_BASE_URL:-http://localhost:8000}
+      HNYZON_START_KILL_SWITCH_ENGAGED: ${HNYZON_START_KILL_SWITCH_ENGAGED:-false}
+      HNYZON_AUTH_MODE: ${HNYZON_AUTH_MODE:-local}  # none is refused for LIVE and multi-tenant
+      HNYZON_SETUP_TOKEN: ${HNYZON_SETUP_TOKEN:-}  # first-run code; when empty a random one is printed in the container log
+      HNYZON_COOKIE_SECURE: ${HNYZON_COOKIE_SECURE:-false}  # set true behind HTTPS
+      HNYZON_ERASURE_RECEIPTS_FILE: /data/erasure-receipts.jsonl
+      HNYZON_LEGAL_DIR: /app/docs/legal
+      HNYZON_PLANS_FILE: ${HNYZON_PLANS_FILE:-}
+    volumes:
+      - data:/data
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+
+volumes:
+  data:

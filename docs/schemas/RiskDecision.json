@@ -1,0 +1,189 @@
+{
+  "$defs": {
+    "CalibrationStatus": {
+      "enum": [
+        "not_calibrated",
+        "calibrated"
+      ],
+      "title": "CalibrationStatus",
+      "type": "string"
+    },
+    "RiskAction": {
+      "enum": [
+        "approve",
+        "reduce",
+        "veto"
+      ],
+      "title": "RiskAction",
+      "type": "string"
+    },
+    "RiskReason": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "reduce",
+            "veto",
+            "note"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "rule": {
+          "title": "Rule",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "outcome",
+        "detail"
+      ],
+      "title": "RiskReason",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "FR-M6 output. All numeric fields come from the deterministic engine.",
+  "properties": {
+    "action": {
+      "$ref": "#/$defs/RiskAction"
+    },
+    "calibration_status": {
+      "$ref": "#/$defs/CalibrationStatus",
+      "default": "not_calibrated"
+    },
+    "entry_price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Entry Price"
+    },
+    "pause_strategy": {
+      "default": false,
+      "title": "Pause Strategy",
+      "type": "boolean"
+    },
+    "reasons": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RiskReason"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "requires_manual_confirm": {
+      "default": true,
+      "title": "Requires Manual Confirm",
+      "type": "boolean"
+    },
+    "risk_amount": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Risk Amount"
+    },
+    "risk_pct_used": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Risk Pct Used"
+    },
+    "ruleset_version": {
+      "title": "Ruleset Version",
+      "type": "string"
+    },
+    "size": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Size"
+    },
+    "size_factor": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "1",
+      "title": "Size Factor"
+    },
+    "sl": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sl"
+    },
+    "tp": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tp"
+    }
+  },
+  "required": [
+    "action",
+    "size",
+    "ruleset_version"
+  ],
+  "title": "RiskDecision",
+  "type": "object"
+}

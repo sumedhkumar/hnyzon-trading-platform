@@ -1,0 +1,107 @@
+# Prometheus alert rules for the safety KPIs of PRD section 9 (FR-M12-04).
+# Every metric named here must exist: backend/tests/test_monitoring.py checks that, so a rename cannot silently disarm an alert.
+groups:
+  - name: hnyzon-safety
+    rules:
+      - alert: OrderOutsideLimits
+        expr: increase(hnyzon_orders_outside_limits_total[5m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "An order reached a venue without an approving risk decision"
+          description: "KPI: orders outside limits must be 0. Engage the kill switch and read the audit log."
+
+      - alert: KillSwitchEngaged
+        expr: hnyzon_kill_switch_engaged == 1
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "The kill switch is engaged - no new entries are possible"
+          description: "Expected after a drill or an incident. Release it from the dashboard (typed confirmation) when it is safe."
+
+      - alert: KillSwitchSweepIncomplete
+        expr: increase(hnyzon_kill_switch_total{result="swept_partial"}[1h]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "The kill switch could not close every position it should have"
+          description: "KPI: kill-switch success rate must be 100%. Close the listed positions at the venue manually."
+
+      - alert: ReconciliationNotClean
+        expr: hnyzon_reconciliation_clean == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Reconciliation has found a mismatch for more than 5 minutes"
+          description: "KPI: reconciliation mismatches resolved in under 5 minutes. See Positions and Orders."
+
+      - alert: ReconciliationStale
+        expr: time() - hnyzon_reconciliation_last_clean_timestamp_seconds > 900
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "No clean reconciliation for 15 minutes"
+          description: "The execution loop may be stuck. Check the 'execution' service state."
+
+  - name: hnyzon-operations
+    rules:
+      - alert: ServiceFailed
+        expr: hnyzon_service_state{state="failed"} == 1
+        labels: {severity: critical}
+        annotations:
+          summary: "Service {{ $labels.name }} gave up restarting"
+          description: "A supervised component crashed repeatedly. It needs a person (see the service's last error on the dashboard)."
+
+      - alert: ServiceRestartLoop
+        expr: hnyzon_service_state{state="restarting"} == 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Service {{ $labels.name }} has been restarting for 10 minutes"
+
+      - alert: ScheduledJobFailing
+        expr: increase(hnyzon_job_runs_total{status="failed"}[1h]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Scheduled job {{ $labels.job }} failed"
+
+      - alert: NotificationsNotDelivered
+        expr: increase(hnyzon_notifications_total{status="failed"}[15m]) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: "Alerts are failing to reach you ({{ $labels.channel }})"
+
+      - alert: HighErrorRate
+        expr: sum(rate(hnyzon_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "The API is returning server errors"
+
+  - name: hnyzon-quality
+    rules:
+      - alert: ReasonChainsIncomplete
+        expr: hnyzon_journal_complete_ratio < 0.95
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "Fewer than 95% of recent decisions have a complete reason chain"
+
+      - alert: CalibrationDrifting
+        expr: hnyzon_calibration_ece > 0.15
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "AI confidence is poorly calibrated for {{ $labels.strategy }}"
+          description: "Auto mode needs a calibrated strategy; consider switching it back to manual."
+
+      - alert: DecisionLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(hnyzon_decision_duration_seconds_bucket[15m])) by (le)) > 60
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 trigger-to-decision latency is above 60 seconds"
+
+      - alert: LlmSpendHigh
+        expr: hnyzon_llm_spend_usd_today > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "Priced LLM spend today is above $5"

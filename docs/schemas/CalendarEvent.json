@@ -1,0 +1,40 @@
+{
+  "$defs": {
+    "Impact": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Impact",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "currency": {
+      "title": "Currency",
+      "type": "string"
+    },
+    "impact": {
+      "$ref": "#/$defs/Impact"
+    },
+    "time": {
+      "format": "date-time",
+      "title": "Time",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "time",
+    "currency",
+    "title",
+    "impact"
+  ],
+  "title": "CalendarEvent",
+  "type": "object"
+}

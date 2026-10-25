@@ -1,0 +1,22 @@
+# Example rule: EMA(9) crosses EMA(21) on the last completed bar.
+# A rule only SIGNALS a direction. Entry, stop, size and everything else come from the risk engine.
+
+
+def ema(values, period):
+    k = 2 / (period + 1)
+    out = []
+    for v in values:
+        out.append(v if not out else v * k + out[-1] * (1 - k))
+    return out
+
+
+def evaluate(snapshot):
+    closes = snapshot.closes()
+    if len(closes) < 30:
+        return None
+    fast, slow = ema(closes, 9), ema(closes, 21)
+    if fast[-2] <= slow[-2] and fast[-1] > slow[-1]:
+        return Signal("buy", "EMA9 crossed above EMA21")
+    if fast[-2] >= slow[-2] and fast[-1] < slow[-1]:
+        return Signal("sell", "EMA9 crossed below EMA21")
+    return None

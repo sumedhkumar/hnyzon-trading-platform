@@ -1,0 +1,16 @@
+{
+  "id": "missing_inputs_cap_confidence",
+  "description": "The calendar feed is down and two analysts failed: event risk is unknown, so confidence must stay modest.",
+  "trigger_direction": "buy",
+  "news": [],
+  "calendar_down": true,
+  "script": {
+    "technical": {"headline": "mild upward drift", "bias": "bullish", "claims": []},
+    "sentiment": "FAIL",
+    "chart": {"headline": "higher lows", "bias": "bullish", "claims": []},
+    "macro": "FAIL",
+    "judge": {"take": true, "direction": "buy", "confidence": 52, "thesis": "Two analysts agree but event risk is unknown.", "risk_notes": "calendar feed down"}
+  },
+  "expect": {"confidence_cap": 60},
+  "properties": ["confidence_capped", "direction_consistent"]
+}

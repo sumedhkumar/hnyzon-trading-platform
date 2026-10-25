@@ -1,0 +1,131 @@
+{
+  "$defs": {
+    "Environment": {
+      "description": "Environment badge shown on every screen (FR-M10-07).",
+      "enum": [
+        "PAPER",
+        "DEMO",
+        "LIVE"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "Venue": {
+      "enum": [
+        "mt5",
+        "dhan",
+        "bybit",
+        "paper",
+        "yfinance"
+      ],
+      "title": "Venue",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "account_ref": {
+      "title": "Account Ref",
+      "type": "string"
+    },
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "balance": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Balance"
+    },
+    "currency": {
+      "title": "Currency",
+      "type": "string"
+    },
+    "day_start_balance": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Day Start Balance"
+    },
+    "environment": {
+      "$ref": "#/$defs/Environment"
+    },
+    "equity": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Equity"
+    },
+    "floating_pnl": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Floating Pnl"
+    },
+    "free_margin": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Free Margin"
+    },
+    "realized_pnl_today": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Realized Pnl Today"
+    },
+    "venue": {
+      "$ref": "#/$defs/Venue"
+    }
+  },
+  "required": [
+    "account_ref",
+    "venue",
+    "environment",
+    "currency",
+    "equity",
+    "balance",
+    "day_start_balance",
+    "as_of"
+  ],
+  "title": "AccountState",
+  "type": "object"
+}

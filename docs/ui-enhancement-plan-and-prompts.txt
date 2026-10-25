@@ -1,0 +1,120 @@
+HNYZON - UI ENHANCEMENT: PLANNED ELEMENTS AND YOUR PROMPTS
+===========================================================
+
+PART 1. YOUR PROMPTS ABOUT THE UI (verbatim, in order)
+-------------------------------------------------------
+
+Prompt 1 (first redesign request)
+  "The dashboard looks very basic. use the UI skills that are already installed. Find skills like ui ux pro and more etc. and use them to improve the UI. change the UI . take the motivation from FundedNext.com or similar website. sharkfunded etc."
+
+Prompt 2
+  "what all UI skills do we have? list them with source links etc"
+
+Prompt 3
+  "add text in docs file."
+
+Prompt 4 (second redesign request - the one that produced "Obsidian & Gold")
+  "instead of horizontal I need left verticle flipping panel. if I havour then it should come. create a ideal Ui. Add animations and 3D animated elements. add cursor tracking etc. Use professional fonts and theme colors. and unique nice theme colors pallet. rearrange the elements nicer way. enhance UI. use latest themes and designs."
+
+Prompt 5
+  "What all UI skills have been used to develop this app. List UI skills for eg. UI UX Pro etc give me a list"
+
+Prompt 6 (this file)
+  "List all the elements which we planned to enhance the UI. list prompts as well. which I gave to enhance the UI. give me in a txt file"
+
+(Other prompts in the same session, not about the UI: "is every thing done?" and "run the app" / "Run the application".)
+
+
+PART 2. ELEMENTS PLANNED AND BUILT
+----------------------------------
+
+A. First redesign (from Prompt 1)
+  - Funded-trader style dark dashboard look (a reading of the style, not a copy of any site)
+  - Design tokens as CSS custom properties, dark and light palettes
+  - Glass top bar, card surfaces, KPI tiles, badges, buttons
+  - Safety ring and check tiles on the Overview
+  - Decisions funnel and result hero on the Overview
+  - Light/dark theme switch kept, stored in localStorage "hnyzon.theme"
+  - Contrast of every text pair checked against WCAG AA
+
+B. Second redesign, "Obsidian & Gold" (from Prompt 4)
+
+  1. Navigation
+     - Left vertical icon rail on every screen width, including phones
+     - Opens on hover or keyboard focus into a glass panel over the page
+     - Panel opens with a hinge "flip" animation; labels flip in one by one in 3D
+     - Pin button to hold the panel open (needed on touch screens)
+     - Page content does not shift when the panel opens
+     - Breadcrumb in the top bar
+     - Brand mark in gold that spins when the panel opens
+
+  2. Theme colour palette
+     - Dark default "Obsidian & Gold": obsidian base, gold as the brand colour,
+       ice-cyan as the cool accent, mint for gains, coral for losses and danger,
+       tangerine for caution
+     - Light palette "Ivory & Ink"
+     - Contrast verified for both palettes by script
+
+  3. Professional fonts (bundled in the app, nothing loaded from a third party)
+     - Sora for headings and figures
+     - Geist for body text
+     - Geist Mono for numbers
+
+  4. 3D elements
+     - Rotating canvas globe (points plus three orbit rings with glowing satellites)
+       in the Overview hero and on the sign-in page; leans toward the cursor
+     - Cards that tilt in 3D under the cursor
+     - 3D tilt on dialog entrance
+
+  5. Cursor tracking
+     - Spotlight grid in the background that follows the pointer
+     - Gold edge-light that travels around the card under the cursor
+     - Primary buttons pulled slightly toward the cursor (magnet effect)
+     - Trailing cursor ring and dot that grow over clickable things
+     - Nav items with a cursor glow
+
+  6. Animations
+     - Page blocks rise into place one after another (staggered entrance)
+     - Safety ring and funnel bars draw in
+     - Shine sweep on the primary button
+     - Dialogs pop in
+     - Slow aurora drift in the background
+     - Entrances use movement only, never fading text, so text stays readable
+
+  7. Rearranged layout
+     - Overview as a bento grid: safety ring beside the check tiles; today's result
+       with the globe beside the decisions funnel; "Why?" beside "Where the system runs"
+     - Decisions table with buy/sell direction chips
+     - Getting-started card with a progress bar
+     - Split-screen sign-in page (globe and message on one side, form on the other)
+
+  8. Accessibility and fallbacks
+     - Reduced-motion setting turns off animations, tilt, magnet and cursor ring
+     - Touch screens get no cursor effects
+     - 375px phone width with no horizontal scroll
+     - Skip link first in tab order; keyboard access to the rail and pin button
+
+C. Documentation (from Prompt 3)
+  - docs/ui-acceptance.md: sections "Visual redesign (Obsidian & Gold)" and
+    "Design tooling used for the redesign"
+  - Screenshots in docs/screens (including ux-overview, ux-panel-open, ux-tilt,
+    ux-mobile, ux-mobile-open, ux-login)
+
+
+PART 3. WHAT WAS NOT DONE
+-------------------------
+  - Only the Overview and the sign-in page got a new internal layout. The other
+    12 pages use the new styling, fonts, panel and animations, but their content
+    was not re-arranged.
+  - No second palette (for example a violet "Aurora") and no palette picker.
+  - No dedicated UI/UX skill was installed. Only the bundled skills "dataviz" and
+    "artifact-design" were used as guidance. The look is hand-built in CSS and React.
+
+
+PART 4. CHECKS RUN AFTER THE REDESIGN
+-------------------------------------
+  - Type check and production build: passed
+  - Unit tests (Vitest): 36 passed
+  - Browser tests (Playwright): 72 passed, including axe accessibility audits on
+    all 14 pages in light and dark, the 375px test, keyboard tests and the theme test
+  - Claims linter: 0 findings

@@ -1,0 +1,112 @@
+{
+  "$defs": {
+    "Side": {
+      "enum": [
+        "buy",
+        "sell"
+      ],
+      "title": "Side",
+      "type": "string"
+    },
+    "TriggerMode": {
+      "description": "FR-M2-07.",
+      "enum": [
+        "ai_filter",
+        "rules_only",
+        "shadow"
+      ],
+      "title": "TriggerMode",
+      "type": "string"
+    },
+    "TriggerSource": {
+      "enum": [
+        "manual",
+        "webhook",
+        "cron",
+        "rule",
+        "scanner"
+      ],
+      "title": "TriggerSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "FR-M2-03. Dedupe key: (strategy, instrument, direction, bar_time).",
+  "properties": {
+    "bar_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bar Time"
+    },
+    "direction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Side"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "instrument": {
+      "title": "Instrument",
+      "type": "string"
+    },
+    "mode": {
+      "$ref": "#/$defs/TriggerMode",
+      "default": "ai_filter"
+    },
+    "raw": {
+      "additionalProperties": true,
+      "title": "Raw",
+      "type": "object"
+    },
+    "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/TriggerSource"
+    },
+    "strategy_id": {
+      "format": "uuid",
+      "title": "Strategy Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "timeframe": {
+      "title": "Timeframe",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "tenant_id",
+    "strategy_id",
+    "instrument",
+    "timeframe",
+    "source",
+    "received_at"
+  ],
+  "title": "TriggerEvent",
+  "type": "object"
+}

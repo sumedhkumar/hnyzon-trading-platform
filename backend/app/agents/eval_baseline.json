@@ -1,0 +1,22 @@
+{
+  "analyst_chart": {
+    "sha256": "c2951f3c79cae3b666fac2203404a53f34dabebf9d280a5efaaa4e2ef10b15f9",
+    "version": "1.0.0"
+  },
+  "analyst_macro": {
+    "sha256": "3d4957a9ed5f724b7d8c7499b9433f07b3260bc3df84200e4ddf90bf573f1b7a",
+    "version": "1.0.0"
+  },
+  "analyst_sentiment": {
+    "sha256": "77e3d34040f4012e726922ecc022406de12f9bcd324794d4ceea9b358e27c85a",
+    "version": "1.0.0"
+  },
+  "analyst_technical": {
+    "sha256": "d4b9f3e898f39632a5b9165c61035120b6b2c74e7f1104830569e06183d9b5d4",
+    "version": "1.0.0"
+  },
+  "judge": {
+    "sha256": "3cd0094e07989d4312493f726902c951a816c86cb0773d0285dafe642b8e6aad",
+    "version": "1.0.0"
+  }
+}

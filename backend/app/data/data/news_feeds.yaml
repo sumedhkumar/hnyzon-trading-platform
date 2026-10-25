@@ -1,0 +1,24 @@
+# RSS sources (FR-M1-05). OPERATOR-MAINTAINED: feed URLs change without notice. Verify each URL
+# before relying on it; a feed that errors is reported in NewsBundle.failed_sources, never silently
+# skipped. Override the whole file with HNYZON_NEWS_FEEDS_FILE.
+#
+# market:   which instrument families the feed is relevant to (all | NSE | crypto | forex)
+# filter:   true => keep only items whose headline matches the instrument's news_keywords
+#           (broad market feeds); false => the feed is already query-specific.
+feeds:
+  - name: google_news
+    url: "https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
+    market: all
+    filter: false          # the query already contains the instrument keywords
+  - name: economic_times_markets
+    url: "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"
+    market: NSE
+    filter: true
+  - name: livemint_markets
+    url: "https://www.livemint.com/rss/markets"
+    market: NSE
+    filter: true
+  - name: moneycontrol_top
+    url: "https://www.moneycontrol.com/rss/MCtopnews.xml"
+    market: NSE
+    filter: true

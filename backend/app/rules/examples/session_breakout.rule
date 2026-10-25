@@ -1,0 +1,17 @@
+# Example rule: close beyond the high/low of the previous 8 bars during an active session.
+
+ACTIVE = ("london", "new_york", "london_ny_overlap", "nse_regular")
+
+
+def evaluate(snapshot):
+    if snapshot.session not in ACTIVE or len(snapshot.candles) < 10:
+        return None
+    window = snapshot.candles[-9:-1]
+    high = max(bar.high for bar in window)
+    low = min(bar.low for bar in window)
+    last = snapshot.candles[-1].close
+    if last > high:
+        return Signal("buy", "closed above the 8-bar high in an active session")
+    if last < low:
+        return Signal("sell", "closed below the 8-bar low in an active session")
+    return None

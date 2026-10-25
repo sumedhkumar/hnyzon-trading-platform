@@ -1,0 +1,144 @@
+{
+  "$defs": {
+    "AdvisoryLevels": {
+      "additionalProperties": false,
+      "description": "LLM-suggested levels. ADVISORY ONLY (FR-M3-07): never copied into an OrderIntent.",
+      "properties": {
+        "entry": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry"
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "AdvisoryLevels",
+      "type": "object"
+    },
+    "Side": {
+      "enum": [
+        "buy",
+        "sell"
+      ],
+      "title": "Side",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "FR-M3-05.",
+  "properties": {
+    "advisory_levels": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AdvisoryLevels"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "ai_reviewed": {
+      "default": true,
+      "title": "Ai Reviewed",
+      "type": "boolean"
+    },
+    "confidence": {
+      "maximum": 100,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "integer"
+    },
+    "direction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Side"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "evidence": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "invalidation": {
+      "default": "",
+      "title": "Invalidation",
+      "type": "string"
+    },
+    "risk_notes": {
+      "default": "",
+      "title": "Risk Notes",
+      "type": "string"
+    },
+    "status": {
+      "default": "available",
+      "enum": [
+        "available",
+        "unavailable"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "take": {
+      "title": "Take",
+      "type": "boolean"
+    },
+    "thesis": {
+      "title": "Thesis",
+      "type": "string"
+    }
+  },
+  "required": [
+    "take",
+    "confidence",
+    "thesis"
+  ],
+  "title": "Verdict",
+  "type": "object"
+}

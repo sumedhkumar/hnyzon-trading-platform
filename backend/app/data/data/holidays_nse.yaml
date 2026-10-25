@@ -1,0 +1,13 @@
+# NSE trading holidays (FR-M1-10). OPERATOR-MAINTAINED. VERIFY against the NSE holiday circular
+# before relying on this file; the exchange publishes the list each year and adds ad-hoc closures.
+#
+# Behaviour (fail closed):
+#   * a year with no entry under `years:` is treated as CLOSED (reason holiday_calendar_missing:<year>)
+#   * `verified: false` is honoured but surfaced as a note in every market-status answer
+#   * `fixed_annual` (MM-DD) are national holidays on fixed dates; they apply only to covered years
+# Movable holidays (Holi, Good Friday, Diwali Laxmi Pujan, Eid, ...) must be listed per year.
+fixed_annual: ["01-26", "05-01", "08-15", "10-02", "12-25"]
+years:
+  2026:
+    verified: false
+    dates: []   # add the movable 2026 holidays from the NSE circular, then set verified: true

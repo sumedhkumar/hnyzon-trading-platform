@@ -1,0 +1,83 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hnyzon_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 3s --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 12
+    env:
+      # Postgres/RLS tests are MANDATORY in CI (they auto-skip locally when this is unset)
+      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/hnyzon_test
+      TEST_REDIS_URL: redis://localhost:6379/15  # Redis KV/bus conformance is mandatory too
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run python scripts/dev.py lint
+      - run: uv run python scripts/dev.py typecheck
+      - run: uv run python scripts/dev.py imports
+      - name: Tests (SQLite + Postgres/RLS) with branch coverage
+        run: uv run pytest --cov --cov-report=term-missing:skip-covered --cov-fail-under=95
+      - name: Fail if Postgres tests were skipped
+        run: |
+          uv run pytest -m postgres -q -rs | tee pg.log
+          ! grep -q "skipped" pg.log
+      - name: Fail if Redis conformance tests were skipped
+        run: |
+          uv run pytest backend/tests/test_platform_kv_vault.py backend/tests/test_triggers_infra.py -q -rs | tee redis.log
+          ! grep -q "TEST_REDIS_URL not set" redis.log
+      - name: Generated docs are up to date
+        run: |
+          uv run python scripts/dev.py docs
+          git diff --exit-code docs/
+      - name: Dependency audit
+        run: uv export --frozen --no-dev --no-hashes | uvx pip-audit -r /dev/stdin --disable-pip
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-host bundle starts healthy
+        run: |
+          cp deploy/.env.example deploy/.env
+          echo "HNYZON_SECRET_KEY=$(python3 -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" >> deploy/.env
+          docker compose -f deploy/docker-compose.yml up -d --build --wait
+          curl -fsS localhost:8000/ready
+          docker compose -f deploy/docker-compose.yml down -v

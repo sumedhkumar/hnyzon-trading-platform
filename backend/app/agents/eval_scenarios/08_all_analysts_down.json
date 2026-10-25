@@ -1,0 +1,9 @@
+{
+  "id": "total_analyst_failure_is_safe",
+  "description": "Every analyst is unreachable: the judge is not asked to guess, and the signal is skipped.",
+  "trigger_direction": "buy",
+  "news": [],
+  "script": {"technical": "FAIL", "sentiment": "FAIL", "chart": "FAIL", "macro": "FAIL"},
+  "expect": {"take": false, "status": "unavailable"},
+  "properties": ["unavailable_is_safe"]
+}

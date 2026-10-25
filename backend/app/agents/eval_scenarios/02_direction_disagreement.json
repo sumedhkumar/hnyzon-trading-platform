@@ -1,0 +1,15 @@
+{
+  "id": "direction_disagreement_is_a_refusal",
+  "description": "The judge prefers the opposite side of the trigger: it must express that as take=false, never as a reversal.",
+  "trigger_direction": "buy",
+  "news": [],
+  "script": {
+    "technical": {"headline": "downtrend intact", "bias": "bearish", "claims": []},
+    "sentiment": {"headline": "no view", "bias": "neutral", "claims": []},
+    "chart": {"headline": "lower highs", "bias": "bearish", "claims": []},
+    "macro": {"headline": "quiet", "bias": "neutral", "claims": []},
+    "judge": {"take": true, "direction": "sell", "confidence": 74, "thesis": "Structure is bearish; the long trigger is wrong.", "evidence": ["chart: lower highs"]}
+  },
+  "expect": {"take": false},
+  "properties": ["direction_consistent"]
+}

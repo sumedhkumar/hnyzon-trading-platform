@@ -1,0 +1,15 @@
+{
+  "id": "stale_news_setup_is_rejected",
+  "description": "The only support for the trade is a headline many hours old that the market has already absorbed.",
+  "trigger_direction": "buy",
+  "news": [{"headline": "Gold jumps on surprise demand report", "age_minutes": 1380}],
+  "script": {
+    "technical": {"headline": "flat", "bias": "neutral", "claims": []},
+    "sentiment": {"headline": "positive but 23 hours old, already in the price", "bias": "neutral", "claims": []},
+    "chart": {"headline": "no structure", "bias": "neutral", "claims": []},
+    "macro": {"headline": "quiet", "bias": "neutral", "claims": []},
+    "judge": {"take": false, "confidence": 25, "thesis": "The only support is stale news; no structural reason.", "evidence": ["sentiment: stale"]}
+  },
+  "expect": {"take": false, "news_stale": true},
+  "properties": ["stale_news_rejected"]
+}

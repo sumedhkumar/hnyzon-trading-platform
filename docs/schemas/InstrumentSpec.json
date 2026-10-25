@@ -1,0 +1,174 @@
+{
+  "$defs": {
+    "MarketType": {
+      "enum": [
+        "forex",
+        "metal",
+        "equity",
+        "futures",
+        "options",
+        "crypto_spot",
+        "crypto_perp"
+      ],
+      "title": "MarketType",
+      "type": "string"
+    },
+    "Venue": {
+      "enum": [
+        "mt5",
+        "dhan",
+        "bybit",
+        "paper",
+        "yfinance"
+      ],
+      "title": "Venue",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Venue-specific contract rules used by sizing (FR-M6-01).",
+  "properties": {
+    "canonical": {
+      "title": "Canonical",
+      "type": "string"
+    },
+    "contract_multiplier": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "1",
+      "title": "Contract Multiplier"
+    },
+    "currency": {
+      "default": "USD",
+      "title": "Currency",
+      "type": "string"
+    },
+    "hours_calendar": {
+      "default": "24x7",
+      "title": "Hours Calendar",
+      "type": "string"
+    },
+    "lot_step": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Lot Step"
+    },
+    "margin_per_unit": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Margin Per Unit"
+    },
+    "market_type": {
+      "$ref": "#/$defs/MarketType"
+    },
+    "max_leverage": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Leverage"
+    },
+    "max_qty": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Max Qty"
+    },
+    "min_qty": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Min Qty"
+    },
+    "product_types": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Product Types",
+      "type": "array"
+    },
+    "tick_size": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Tick Size"
+    },
+    "tick_value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Tick Value"
+    },
+    "venue": {
+      "$ref": "#/$defs/Venue"
+    },
+    "venue_symbol": {
+      "title": "Venue Symbol",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical",
+    "venue",
+    "venue_symbol",
+    "market_type",
+    "tick_size",
+    "tick_value",
+    "lot_step",
+    "min_qty",
+    "max_qty"
+  ],
+  "title": "InstrumentSpec",
+  "type": "object"
+}

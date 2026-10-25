@@ -1,0 +1,37 @@
+{
+  "data": {
+    "NSE_EQ": {
+      "2885": {
+        "average_price": 2899.4,
+        "buy_quantity": 120000,
+        "sell_quantity": 98000,
+        "depth": {
+          "buy": [
+            {"quantity": 1800, "orders": 12, "price": 2900.10},
+            {"quantity": 2500, "orders": 9, "price": 2900.05},
+            {"quantity": 900, "orders": 4, "price": 2900.00},
+            {"quantity": 400, "orders": 2, "price": 2899.95},
+            {"quantity": 1200, "orders": 7, "price": 2899.90}
+          ],
+          "sell": [
+            {"quantity": 1500, "orders": 8, "price": 2900.15},
+            {"quantity": 700, "orders": 3, "price": 2900.20},
+            {"quantity": 3000, "orders": 15, "price": 2900.25},
+            {"quantity": 800, "orders": 5, "price": 2900.30},
+            {"quantity": 600, "orders": 2, "price": 2900.35}
+          ]
+        },
+        "last_price": 2900.1,
+        "last_quantity": 25,
+        "last_trade_time": "05/01/2026 10:00:00",
+        "lower_circuit_limit": 2610.0,
+        "upper_circuit_limit": 3190.0,
+        "net_change": 12.4,
+        "ohlc": {"open": 2890.0, "close": 2887.7, "high": 2905.0, "low": 2885.0},
+        "oi": 0,
+        "volume": 3200000
+      }
+    }
+  },
+  "status": "success"
+}

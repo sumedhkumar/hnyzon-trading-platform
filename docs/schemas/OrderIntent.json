@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "Environment": {
+      "description": "Environment badge shown on every screen (FR-M10-07).",
+      "enum": [
+        "PAPER",
+        "DEMO",
+        "LIVE"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "Side": {
+      "enum": [
+        "buy",
+        "sell"
+      ],
+      "title": "Side",
+      "type": "string"
+    },
+    "Venue": {
+      "enum": [
+        "mt5",
+        "dhan",
+        "bybit",
+        "paper",
+        "yfinance"
+      ],
+      "title": "Venue",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Absolute-quantity order handed to the executor (FR-M7-01).\n\n``params_origin`` is structurally fixed to ``risk_engine``: no price/size/stop field can be\ndeclared as sourced from an LLM (principle 1). Fields are Decimal-only, never free text.",
+  "properties": {
+    "decision_id": {
+      "format": "uuid",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "environment": {
+      "$ref": "#/$defs/Environment"
+    },
+    "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "minLength": 8,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "instrument": {
+      "title": "Instrument",
+      "type": "string"
+    },
+    "params_origin": {
+      "const": "risk_engine",
+      "default": "risk_engine",
+      "title": "Params Origin",
+      "type": "string"
+    },
+    "qty": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Qty"
+    },
+    "side": {
+      "$ref": "#/$defs/Side"
+    },
+    "sl": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Sl"
+    },
+    "strategy_id": {
+      "format": "uuid",
+      "title": "Strategy Id",
+      "type": "string"
+    },
+    "tags": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "tp": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tp"
+    },
+    "venue": {
+      "$ref": "#/$defs/Venue"
+    }
+  },
+  "required": [
+    "id",
+    "tenant_id",
+    "strategy_id",
+    "decision_id",
+    "idempotency_key",
+    "instrument",
+    "venue",
+    "environment",
+    "side",
+    "qty",
+    "sl"
+  ],
+  "title": "OrderIntent",
+  "type": "object"
+}

@@ -1,0 +1,30 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "detail": {
+      "title": "Detail",
+      "type": "string"
+    },
+    "outcome": {
+      "enum": [
+        "pass",
+        "reduce",
+        "veto",
+        "note"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "rule": {
+      "title": "Rule",
+      "type": "string"
+    }
+  },
+  "required": [
+    "rule",
+    "outcome",
+    "detail"
+  ],
+  "title": "RiskReason",
+  "type": "object"
+}

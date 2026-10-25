@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "Indicator": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance",
+          "default": "live"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "title": "Indicator",
+      "type": "object"
+    },
+    "Provenance": {
+      "description": "FR-M1-04: measured data vs model inference.",
+      "enum": [
+        "live",
+        "model_reasoning"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "available": {
+      "default": false,
+      "title": "Available",
+      "type": "boolean"
+    },
+    "generated_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Generated At"
+    },
+    "indicator_values": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Indicator"
+      },
+      "title": "Indicator Values",
+      "type": "array"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance",
+      "default": "live"
+    },
+    "screenshot_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Screenshot Ref"
+    }
+  },
+  "title": "ChartContext",
+  "type": "object"
+}

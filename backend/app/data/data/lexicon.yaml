@@ -1,0 +1,79 @@
+# Finance headline sentiment lexicon (FR-M1-06). Weights are in [-3, 3]. Deliberately small and
+# instrument-agnostic: "dollar slumps" scores negative even though it is bullish for gold. This is a
+# cheap first-pass signal only; an SLM scorer (SlmScorer hook) replaces it when configured.
+positive:
+  surge: 2
+  surges: 2
+  soar: 3
+  soars: 3
+  rally: 2
+  rallies: 2
+  jump: 2
+  jumps: 2
+  gain: 1
+  gains: 1
+  rise: 1
+  rises: 1
+  climb: 1
+  climbs: 1
+  rebound: 2
+  rebounds: 2
+  record: 2
+  beat: 2
+  beats: 2
+  upgrade: 2
+  upgrades: 2
+  bullish: 2
+  optimism: 1
+  strong: 1
+  stronger: 1
+  growth: 1
+  profit: 1
+  profits: 1
+  boost: 1
+  boosts: 1
+  recovery: 1
+  buying: 1
+negative:
+  plunge: 3
+  plunges: 3
+  tumble: 2
+  tumbles: 2
+  slump: 2
+  slumps: 2
+  fall: 1
+  falls: 1
+  drop: 1
+  drops: 1
+  slide: 1
+  slides: 1
+  crash: 3
+  crashes: 3
+  selloff: 2
+  sell-off: 2
+  decline: 1
+  declines: 1
+  loss: 1
+  losses: 1
+  miss: 2
+  misses: 2
+  downgrade: 2
+  downgrades: 2
+  bearish: 2
+  fear: 1
+  fears: 1
+  weak: 1
+  weaker: 1
+  recession: 2
+  default: 2
+  fraud: 3
+  probe: 1
+  ban: 2
+negators: [not, no, never, without, hardly, "n't", fails, failed]
+intensifiers:
+  very: 1.5
+  sharply: 1.5
+  heavily: 1.5
+  slightly: 0.5
+  marginally: 0.5
+  modestly: 0.5

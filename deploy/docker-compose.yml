@@ -1,0 +1,115 @@
+# Self-host bundle: API + worker + Postgres(pgvector) + Redis.
+# The app connects as the non-owner role `hnyzon_app` so Postgres RLS is enforced;
+# migrations run as the owner `hnyzon` (HNYZON_MIGRATION_DATABASE_URL).
+# Copy deploy/.env.example to deploy/.env and change the passwords before real use.
+name: hnyzon
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: Dockerfile
+  environment: &app-env
+    HNYZON_ENVIRONMENT: ${HNYZON_ENVIRONMENT:-PAPER}
+    HNYZON_LIVE_EXECUTION_ENABLED: ${HNYZON_LIVE_EXECUTION_ENABLED:-false}
+    HNYZON_DATABASE_URL: postgresql+asyncpg://hnyzon_app:${APP_DB_PASSWORD:-change-me-app}@postgres:5432/hnyzon
+    HNYZON_MIGRATION_DATABASE_URL: postgresql+asyncpg://hnyzon:${OWNER_DB_PASSWORD:-change-me-owner}@postgres:5432/hnyzon
+    HNYZON_REDIS_URL: redis://redis:6379/0
+    HNYZON_LOG_LEVEL: ${HNYZON_LOG_LEVEL:-INFO}
+    HNYZON_SECRET_KEY: ${HNYZON_SECRET_KEY:?set HNYZON_SECRET_KEY in deploy/.env (see .env.example)}
+    HNYZON_VAULT_FILE: /data/vault.json
+    HNYZON_ARCHIVE_DIR: /data/archive
+    HNYZON_BACKUP_DIR: /data/backups
+    HNYZON_PUBLIC_BASE_URL: ${HNYZON_PUBLIC_BASE_URL:-http://localhost:8000}
+    HNYZON_START_KILL_SWITCH_ENGAGED: ${HNYZON_START_KILL_SWITCH_ENGAGED:-false}
+    HNYZON_AUTH_MODE: ${HNYZON_AUTH_MODE:-local}  # none is refused for LIVE and multi-tenant
+    HNYZON_SETUP_TOKEN: ${HNYZON_SETUP_TOKEN:-}  # first-run code; when empty a random one is printed in the container log
+    HNYZON_COOKIE_SECURE: ${HNYZON_COOKIE_SECURE:-false}  # set true behind HTTPS
+    HNYZON_ERASURE_RECEIPTS_FILE: /data/erasure-receipts.jsonl
+    HNYZON_LEGAL_DIR: /app/docs/legal
+    HNYZON_PLANS_FILE: ${HNYZON_PLANS_FILE:-}
+    HNYZON_TELEGRAM_CHAT_ID: ${HNYZON_TELEGRAM_CHAT_ID:-}
+  volumes:
+    - appdata:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: hnyzon
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:-change-me-owner}
+      POSTGRES_DB: hnyzon
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-change-me-app}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hnyzon -d hnyzon"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    <<: *app
+    command: ["api"]
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/worker.alive')<90 else 1)"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Optional monitoring stack:  docker compose --profile monitoring up -d   (Prometheus :9090, Grafana :3000)
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - api
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-change-me-grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:
+  appdata:

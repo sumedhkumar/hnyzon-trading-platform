@@ -1,0 +1,10 @@
+{
+  "name": "Hnyzon",
+  "short_name": "Hnyzon",
+  "description": "AI-assisted trading desk with a deterministic risk engine",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1017",
+  "theme_color": "#1d4ed8",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

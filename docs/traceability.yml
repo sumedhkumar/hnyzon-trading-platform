@@ -1,0 +1,684 @@
+# One entry per PRD functional requirement (validated by scripts/traceability.py; rendered to docs/TRACEABILITY.md).
+# status: done | partial | human | deferred   (partial/human/deferred must say what is missing in `note`)
+
+# ---------------------------------------------------------------- M1 data layer
+FR-M1-01:
+  status: done
+  summary: "MarketDataProvider protocol with fake/demo, MT5, Dhan, Bybit and yfinance providers behind one registry."
+  files: [backend/app/core/interfaces.py, backend/app/data/providers/base.py, backend/app/data/providers/registry.py]
+  tests: [backend/tests/test_data_providers.py, backend/tests/test_data_providers_dhan.py, backend/tests/test_data_providers_mt5_yf.py]
+FR-M1-02:
+  status: done
+  summary: "Instrument master maps canonical symbols to venue symbols and specs; an unknown symbol fails closed."
+  files: [backend/app/core/instruments.py, backend/app/core/data/instruments.yaml]
+  tests: [backend/tests/test_instrument_normalize.py, backend/tests/test_core_config_clock_instruments.py]
+FR-M1-03:
+  status: done
+  summary: "MarketSnapshot with OHLCV, ATR, RSI, EMAs, MACD, Bollinger, session, spread, generated_at and source."
+  files: [backend/app/data/snapshot.py, backend/app/data/indicators.py, backend/app/core/models/market.py]
+  tests: [backend/tests/test_data_snapshot.py, backend/tests/test_data_indicators.py]
+FR-M1-04:
+  status: done
+  summary: "Every claim an analyst makes is tagged live (measured) or model_reasoning (inferred); the UI shows the tag."
+  files: [backend/app/agents/schemas.py, backend/app/core/models/trading.py]
+  tests: [backend/tests/test_agents.py, backend/tests/test_api_ui.py]
+FR-M1-05:
+  status: partial
+  summary: "Finnhub when keyed, otherwise RSS; deduplicated, age-limited and capped; Indian sources for NSE instruments."
+  files: [backend/app/data/news.py]
+  tests: [backend/tests/test_data_news.py]
+  note: "Feeds were exercised against recorded fixtures; the live Finnhub key and the RSS URLs were not called from this environment."
+FR-M1-06:
+  status: done
+  summary: "Lexicon sentiment per headline plus an aggregate, stored with the headlines."
+  files: [backend/app/data/sentiment.py]
+  tests: [backend/tests/test_data_news.py]
+FR-M1-07:
+  status: partial
+  summary: "Economic calendar with impact levels and relevance; blackout windows reach the risk engine; a dead feed says event risk is UNKNOWN."
+  files: [backend/app/data/calendar.py]
+  tests: [backend/tests/test_data_calendar_health.py, backend/tests/safety/test_degraded_modes.py]
+  note: "The weekly JSON feed URL is operator-supplied and was not called live."
+FR-M1-08:
+  status: partial
+  summary: "Chart context (indicator values and an image reference) through a bridge protocol; the analyst degrades gracefully when it is absent."
+  files: [backend/app/data/chart.py, backend/app/triggers/chart_poller.py]
+  tests: [backend/tests/test_data_chart.py, backend/tests/test_triggers_scheduler_poller.py]
+  note: "No TradingView MCP server is bundled or was run; the bridge is exercised with a fake."
+FR-M1-09:
+  status: done
+  summary: "TTL cache with stale-on-error and failure backoff around every external call; stale data is labelled."
+  files: [backend/app/data/resilience.py]
+  tests: [backend/tests/test_data_resilience.py]
+FR-M1-10:
+  status: partial
+  summary: "NSE hours (with holidays), forex 24x5, crypto 24x7; triggers are blocked when closed unless the strategy opts in."
+  files: [backend/app/data/market_hours.py, backend/app/triggers/ingest.py]
+  tests: [backend/tests/test_data_market_hours.py, backend/tests/test_triggers_pipeline.py]
+  note: "NSE movable holidays come from an operator-supplied file (HNYZON_NSE_HOLIDAYS_FILE); no list is bundled and a missing year is treated as closed."
+FR-M1-11:
+  status: done
+  summary: "External text is wrapped, length-capped and instruction-neutralised before any prompt; hostile news cannot reach a prompt un-neutralised."
+  files: [backend/app/data/sanitizer.py, backend/app/data/prompt.py]
+  tests: [backend/tests/test_data_sanitizer.py, backend/tests/safety/test_injection_isolation_secrets.py::test_s21_hostile_news_text_is_neutralised_and_cannot_change_what_the_risk_engine_allows]
+FR-M1-12:
+  status: done
+  summary: "Gap detection, stale-tick and outlier checks; unusable data blocks the trigger before any model is paid."
+  files: [backend/app/data/quality.py]
+  tests: [backend/tests/test_data_snapshot.py, backend/tests/safety/test_degraded_modes.py::test_s08_when_market_data_is_down_the_trigger_is_blocked_before_any_model_is_paid]
+
+# ---------------------------------------------------------------- M2 trigger engine
+FR-M2-01:
+  status: partial
+  summary: "Manual, webhook (TradingView / any JSON), cron-style rule evaluation and rule-module triggers share one ingestor."
+  files: [backend/app/triggers/ingest.py, backend/app/triggers/normalize.py, backend/app/rules/runner.py]
+  tests: [backend/tests/test_triggers_normalize.py, backend/tests/test_api_triggers.py, backend/tests/test_rules_runner.py]
+  note: "Chart-poll and webhook schedules are configured in code; there is no API to persist them."
+FR-M2-02:
+  status: done
+  summary: "Webhook endpoint with per-tenant token or HMAC secret, replay protection and layered rate limits."
+  files: [backend/app/triggers/auth.py, backend/app/triggers/ratelimit.py, backend/app/api/triggers.py]
+  tests: [backend/tests/test_triggers_auth_ratelimit.py, backend/tests/test_api_triggers.py]
+FR-M2-03:
+  status: done
+  summary: "Normalised TriggerEvent with tenant, strategy, instrument, timeframe, direction, source, raw and received_at."
+  files: [backend/app/triggers/normalize.py, backend/app/core/models/trading.py]
+  tests: [backend/tests/test_triggers_normalize.py]
+FR-M2-04:
+  status: done
+  summary: "Dedupe by (strategy, instrument, direction, bar_time); a duplicate delivery is counted, not processed."
+  files: [backend/app/triggers/ingest.py, backend/app/triggers/store.py]
+  tests: [backend/tests/test_triggers_pipeline.py, backend/tests/safety/test_kill_switch_and_reliability.py::test_s18_a_signal_delivered_twice_is_judged_once]
+FR-M2-05:
+  status: done
+  summary: "Per-strategy trigger and LLM budgets plus the tenant's plan allowance; over budget queues or bypasses to rules_only, never drops."
+  files: [backend/app/triggers/budget.py, backend/app/triggers/ingest.py, backend/app/platform/quotas.py]
+  tests: [backend/tests/test_triggers_pipeline.py, backend/tests/test_platform_wiring.py]
+FR-M2-06:
+  status: done
+  summary: "Single-flight per (tenant, instrument): a trigger arriving during a run waits, coalesced, with the reason shown."
+  files: [backend/app/triggers/singleflight.py, backend/app/triggers/dispatcher.py]
+  tests: [backend/tests/test_triggers_pipeline.py]
+FR-M2-07:
+  status: done
+  summary: "ai_filter, rules_only (flagged bypass) and shadow (judged, recorded, never executed) per strategy."
+  files: [backend/app/triggers/dispatcher.py, backend/app/pipeline/orchestrator.py]
+  tests: [backend/tests/test_pipeline_e2e.py, backend/tests/safety/test_orders_and_risk.py::test_s03_a_shadow_strategy_never_trades_however_good_the_signal]
+FR-M2-08:
+  status: partial
+  summary: "Optional chart-polling source reads indicator values through the chart bridge and emits deduplicated triggers."
+  files: [backend/app/triggers/chart_poller.py]
+  tests: [backend/tests/test_triggers_scheduler_poller.py]
+  note: "Exercised with a fake bridge only; schedule persistence has no API."
+FR-M2-09:
+  status: done
+  summary: "Trigger inbox with received, deduped, queued, processing, judged, blocked and executed, history and live updates."
+  files: [backend/app/api/triggers.py, frontend/src/pages/Triggers.tsx]
+  tests: [backend/tests/test_api_triggers.py, frontend/e2e/pages.spec.ts]
+
+# ---------------------------------------------------------------- M3 agents
+FR-M3-01:
+  status: partial
+  summary: "Provider-agnostic LLM interface with fast and deep tiers, hard timeouts and retries; Anthropic, OpenAI-compatible and fake providers."
+  files: [backend/app/llm/factory.py, backend/app/llm/anthropic_provider.py, backend/app/llm/openai_compat.py, backend/app/llm/resilient.py]
+  tests: [backend/tests/test_llm_layer.py]
+  note: "The Anthropic and OpenAI-compatible adapters were tested against mocked transports; no real model was called (no API key here)."
+FR-M3-02:
+  status: done
+  summary: "Analysts run in parallel; one failure yields a partial run, all failing yields an explained unavailable verdict."
+  files: [backend/app/agents/runner.py, backend/app/agents/analysts.py]
+  tests: [backend/tests/test_agents.py, backend/tests/test_pipeline_e2e.py]
+FR-M3-03:
+  status: done
+  summary: "Outputs validated against Pydantic schemas with JSON salvage and at most two retries."
+  files: [backend/app/agents/schemas.py, backend/app/agents/jsonutil.py]
+  tests: [backend/tests/test_agents.py]
+FR-M3-04:
+  status: done
+  summary: "Context-pack builder assembles a bounded, hashed prompt from the verified snapshot, news, calendar, memory, track record and skills."
+  files: [backend/app/agents/context.py]
+  tests: [backend/tests/test_agents.py, backend/tests/test_pipeline.py]
+FR-M3-05:
+  status: done
+  summary: "Verdict {take, direction, confidence, thesis, invalidation, risk_notes, evidence}; direction is locked to the rules signal."
+  files: [backend/app/agents/judge.py, backend/app/core/models/trading.py]
+  tests: [backend/tests/test_agents.py]
+FR-M3-06:
+  status: done
+  summary: "The judge prompt is sceptical by default and receives the strategy's recent track record."
+  files: [backend/app/agents/prompts.py, backend/app/pipeline/track_record.py]
+  tests: [backend/tests/test_agents.py, backend/tests/test_pipeline_memory.py]
+FR-M3-07:
+  status: done
+  summary: "Model-suggested price levels are advisory text; entry, stop and target come from the risk engine only."
+  files: [backend/app/core/models/trading.py, backend/app/risk/levels.py]
+  tests: [backend/tests/safety/test_orders_and_risk.py::test_s02_order_parameters_come_from_the_risk_engine_never_from_the_model, backend/tests/test_core_models.py]
+FR-M3-08:
+  status: done
+  summary: "Per-call token and cost accounting rolled up per run, tenant and day; unknown pricing is 'unpriced', never zero."
+  files: [backend/app/llm/accounting.py, backend/app/llm/pricing.py]
+  tests: [backend/tests/test_llm_layer.py, backend/tests/test_memory.py]
+FR-M3-09:
+  status: partial
+  summary: "Cheap tasks (sentiment) use a lexicon scorer; the tier mechanism lets a deployment point the fast tier at a small hosted or local model."
+  files: [backend/app/data/sentiment.py, backend/app/llm/factory.py]
+  tests: [backend/tests/test_data_news.py, backend/tests/test_llm_layer.py]
+  note: "No small local model is bundled or evaluated; routing per task type is by tier, not by task."
+FR-M3-10:
+  status: done
+  summary: "Prompt template version and model id are stored with every run and shown on the decision."
+  files: [backend/app/agents/prompts.py, backend/app/pipeline/journal.py]
+  tests: [backend/tests/test_agents.py, backend/tests/safety/test_kill_switch_and_reliability.py::test_s20_a_decision_can_be_reproduced_from_what_was_stored]
+FR-M3-11:
+  status: done
+  summary: "Evaluation harness with golden scenarios gating prompt changes (template hashes recorded)."
+  files: [backend/app/agents/evals.py]
+  tests: [backend/tests/test_agent_evals.py]
+FR-M3-12:
+  status: done
+  summary: "If the judge fails the verdict is unavailable; per strategy: skip (default) or forward the rules signal flagged unreviewed."
+  files: [backend/app/agents/judge.py, backend/app/pipeline/orchestrator.py]
+  tests: [backend/tests/test_pipeline_degradation.py, backend/tests/safety/test_degraded_modes.py]
+FR-M3-13:
+  status: deferred
+  summary: "Optional bull/bear debate for swing and positional profiles."
+  files: [backend/app/agents/judge.py]
+  tests: [backend/tests/test_agents.py]
+  note: "P2, not built. The judge is a single call; the hook point is the judge stage."
+
+# ---------------------------------------------------------------- M4 skills
+FR-M4-01:
+  status: done
+  summary: "Skills per tenant with semantic versions, append-only history and rollback."
+  files: [backend/app/skills/repository.py, backend/app/skills/semver.py]
+  tests: [backend/tests/test_skills.py, backend/tests/test_api_ui.py]
+FR-M4-02:
+  status: done
+  summary: "A strategy binds skills; the context builder injects only the relevant sections and records exactly which."
+  files: [backend/app/skills/retrieval.py]
+  tests: [backend/tests/test_skills.py, backend/tests/test_pipeline_e2e.py]
+FR-M4-03:
+  status: done
+  summary: "Skill editor with markdown preview, lint, versions, rollback and test-on-a-past-signal."
+  files: [frontend/src/pages/Skills.tsx, backend/app/skills/lint.py, backend/app/api/research.py]
+  tests: [backend/tests/test_api_ui.py, frontend/e2e/skills.spec.ts]
+FR-M4-04:
+  status: done
+  summary: "Starter library: SMC, trend, mean-reversion, breakout, news-event, plus review skills."
+  files: [backend/app/skills/repository.py]
+  tests: [backend/tests/test_skills.py]
+FR-M4-05:
+  status: done
+  summary: "Skills are content, not code: the loader rejects role changes, risk overrides, tool use, URLs and hidden text; a hostile skill is refused on save."
+  files: [backend/app/skills/security.py]
+  tests: [backend/tests/test_skills.py, backend/tests/safety/test_injection_isolation_secrets.py::test_s22_a_skill_that_tries_to_override_the_risk_rules_is_refused_when_saved]
+FR-M4-06:
+  status: done
+  summary: "The weekly review proposes a diff to a skill with the evidence attached; applying it needs an explicit person."
+  files: [backend/app/skills/proposals.py, backend/app/memory/review.py]
+  tests: [backend/tests/test_skills.py, backend/tests/test_memory_review.py]
+FR-M4-07:
+  status: done
+  summary: "Every verdict stores the skill versions that were active; analytics group results by skill version."
+  files: [backend/app/pipeline/journal.py, backend/app/memory/analytics.py]
+  tests: [backend/tests/test_memory.py, backend/tests/test_pipeline_e2e.py]
+FR-M4-08:
+  status: deferred
+  summary: "Shareable skills with signature and review state."
+  files: [backend/app/skills/repository.py]
+  tests: [backend/tests/test_skills.py]
+  note: "P2, not built; skills can be exported as markdown by copying. A marketplace also needs the liability decision (PRD section 12, question 4)."
+
+# ---------------------------------------------------------------- M5 deterministic framework
+FR-M5-01:
+  status: partial
+  summary: "TradingView alerts arrive through the webhook; the chart bridge can also supply indicator values."
+  files: [backend/app/api/triggers.py, docs/webhooks.md]
+  tests: [backend/tests/test_api_triggers.py]
+  note: "No real TradingView account or MCP bridge was used."
+FR-M5-02:
+  status: partial
+  summary: "An MQL5 EA signs and posts signals to the HMAC webhook; documented with sample code."
+  files: [backend/app/triggers/auth.py, docs/webhooks.md]
+  tests: [backend/tests/test_triggers_auth_ratelimit.py]
+  note: "The MQL5 snippet in docs/webhooks.md was not compiled or run in a terminal."
+FR-M5-03:
+  status: done
+  summary: "User rule modules implement evaluate(snapshot) and run in a limited child process with an audit hook and a wall-clock kill."
+  files: [backend/app/rules/sandbox.py, backend/app/rules/rule_worker.py, backend/app/rules/runner.py]
+  tests: [backend/tests/test_rules_sandbox.py, backend/tests/test_rules_runner.py]
+FR-M5-04:
+  status: done
+  summary: "Every strategy has a rules-only baseline, resolved with the same risk engine and costs."
+  files: [backend/app/pipeline/baseline.py]
+  tests: [backend/tests/test_memory.py, backend/tests/test_outcome_sync.py]
+FR-M5-05:
+  status: partial
+  summary: "Static validation, CPU/memory/time limits and no network or filesystem; a per-evaluation container sandbox for shared deployments."
+  files: [backend/app/rules/sandbox.py, backend/app/rules/isolation.py, deploy/rule-worker.Dockerfile]
+  tests: [backend/tests/test_rules_sandbox.py, backend/tests/test_rules_isolation.py]
+  note: "Address-space limits need POSIX; the container runner was tested through a stand-in launcher because no container runtime is available here."
+FR-M5-06:
+  status: done
+  summary: "Rules run through the same replay engine as everything else."
+  files: [backend/app/backtest/replay.py, backend/app/rules/runner.py]
+  tests: [backend/tests/test_backtest_replay.py]
+FR-M5-07:
+  status: done
+  summary: "No-code rule builder (indicator cross, threshold, time filter) that generates a sandbox-valid module."
+  files: [backend/app/rules/builder.py]
+  tests: [backend/tests/test_rules_sandbox.py, backend/tests/test_api_ui.py]
+
+# ---------------------------------------------------------------- M6 risk engine
+FR-M6-01:
+  status: done
+  summary: "size = equity x risk% / (stop distance x value per unit), rounded down to the venue step; matches hand calculations on four venues."
+  files: [backend/app/risk/sizing.py]
+  tests: [backend/tests/test_risk_sizing.py, backend/tests/test_phase0_exit.py]
+FR-M6-02:
+  status: done
+  summary: "ATR-multiple stops per trade profile with minimum distances and advisory structure levels."
+  files: [backend/app/risk/levels.py, backend/app/risk/profiles.py]
+  tests: [backend/tests/test_risk_levels.py]
+FR-M6-03:
+  status: done
+  summary: "Default 1% risk, user maximum, and a system hard cap that no setting can exceed."
+  files: [backend/app/risk/limits.py]
+  tests: [backend/tests/test_risk_engine.py, backend/tests/test_platform_risk_limits.py]
+FR-M6-04:
+  status: done
+  summary: "Daily (realised + floating), weekly and drawdown caps with auto-pause."
+  files: [backend/app/risk/rules.py, backend/app/pipeline/risk_inputs.py]
+  tests: [backend/tests/test_risk_engine.py]
+FR-M6-05:
+  status: done
+  summary: "Max concurrent positions, per instrument and per direction, and an exposure cap."
+  files: [backend/app/risk/rules.py]
+  tests: [backend/tests/test_risk_engine.py]
+FR-M6-06:
+  status: done
+  summary: "Vetoes: opposite position, stop under N x spread, outside allowed sessions, instrument not allowed, and more, each with a reason."
+  files: [backend/app/risk/rules.py]
+  tests: [backend/tests/test_risk_engine.py, backend/tests/safety/test_orders_and_risk.py::test_s01_a_confident_ai_cannot_trade_what_the_risk_limits_do_not_allow]
+FR-M6-07:
+  status: done
+  summary: "Size x0.5 for high-impact events, loss streaks and a half-used daily budget."
+  files: [backend/app/risk/rules.py]
+  tests: [backend/tests/test_risk_engine.py]
+FR-M6-08:
+  status: done
+  summary: "News blackout for automatic mode."
+  files: [backend/app/risk/rules.py, backend/app/data/calendar.py]
+  tests: [backend/tests/test_risk_engine.py, backend/tests/test_pipeline_degradation.py]
+FR-M6-09:
+  status: done
+  summary: "Automatic mode needs confidence at or above the floor and a calibrated strategy; confidence alone never suffices."
+  files: [backend/app/risk/rules.py, backend/app/memory/calibration.py]
+  tests: [backend/tests/test_risk_engine.py, backend/tests/test_memory.py]
+FR-M6-10:
+  status: done
+  summary: "Any unreadable input blocks, naming the missing input."
+  files: [backend/app/risk/engine.py, backend/app/pipeline/risk_inputs.py]
+  tests: [backend/tests/test_risk_engine.py, backend/tests/safety/test_degraded_modes.py]
+FR-M6-11:
+  status: done
+  summary: "Leverage and liquidation guard for crypto and derivatives."
+  files: [backend/app/risk/rules.py]
+  tests: [backend/tests/test_risk_india_crypto.py]
+FR-M6-12:
+  status: partial
+  summary: "India: product type, lot sizes, margin check, exchange hours and circuit-limit awareness."
+  files: [backend/app/risk/rules.py, backend/app/core/data/instruments.yaml]
+  tests: [backend/tests/test_risk_india_crypto.py, backend/tests/test_phase0_exit.py]
+  note: "Circuit limits and margin figures come from inputs the Dhan adapter supplies; they were not verified against the live exchange."
+FR-M6-13:
+  status: done
+  summary: "Kill switch forces manual mode, closes only system-tagged positions, reports closed and failed, and finishes well inside 10 seconds."
+  files: [backend/app/risk/killswitch.py, backend/app/execution/killswitch_store.py, backend/app/execution/executor.py]
+  tests: [backend/tests/test_risk_killswitch_policy.py, backend/tests/safety/test_kill_switch_and_reliability.py::test_s14_the_kill_switch_closes_everything_within_ten_seconds_and_blocks_new_orders]
+FR-M6-14:
+  status: done
+  summary: "Limit changes are audit-logged; tightening is instant, loosening waits out a 24-hour cooling-off (first-time setup applies at once)."
+  files: [backend/app/risk/limits_policy.py, backend/app/platform/risk_limits.py]
+  tests: [backend/tests/test_risk_killswitch_policy.py, backend/tests/test_platform_risk_limits.py]
+FR-M6-15:
+  status: done
+  summary: "Risk rules are versioned pure functions; app.risk is import-contract-isolated and held to 100% branch coverage."
+  files: [backend/app/risk/engine.py, pyproject.toml]
+  tests: [backend/tests/test_risk_engine.py, backend/tests/test_architecture.py]
+
+# ---------------------------------------------------------------- M7 execution and brokers
+FR-M7-01:
+  status: done
+  summary: "Async Broker protocol: place_order, cancel, positions, orders, account, close and modify."
+  files: [backend/app/core/interfaces.py, backend/app/brokers/base.py]
+  tests: [backend/tests/test_broker_conformance.py, backend/tests/test_interfaces_and_fakes.py]
+FR-M7-02:
+  status: partial
+  summary: "MT5, Dhan, Bybit and Paper adapters share one conformance suite against fixture venues; one OrderIntent is placed through all four."
+  files: [backend/app/brokers/mt5.py, backend/app/brokers/dhan.py, backend/app/brokers/bybit.py, backend/app/brokers/paper.py]
+  tests: [backend/tests/test_broker_conformance.py, backend/tests/test_phase0_exit.py, backend/tests/test_broker_bybit.py, backend/tests/test_broker_dhan.py, backend/tests/test_broker_mt5.py]
+  note: "Not verified against the real MT5 terminal, Dhan sandbox or Bybit testnet (no accounts here); scripts/live_smoke_bybit.py and live_smoke_dhan.py exist for the operator to run."
+FR-M7-03:
+  status: done
+  summary: "Only the executor may call an adapter's order method; enforced by an import contract and a source-scanning test."
+  files: [backend/app/execution/executor.py, pyproject.toml]
+  tests: [backend/tests/test_architecture.py, backend/tests/test_execution_executor.py]
+FR-M7-04:
+  status: done
+  summary: "Idempotency keys; a lost reply after send resolves through reconciliation and never double-sends."
+  files: [backend/app/execution/executor.py, backend/app/core/tags.py]
+  tests: [backend/tests/test_execution_executor.py, backend/tests/safety/test_degraded_modes.py::test_s11_a_lost_reply_after_the_order_was_sent_is_resolved_without_sending_a_second_order]
+FR-M7-05:
+  status: done
+  summary: "Pre-flight: account identity, price staleness versus stop distance, kill switch, environment match, live authorisation and compliance."
+  files: [backend/app/execution/executor.py]
+  tests: [backend/tests/test_execution_executor.py, backend/tests/test_execution_gaps.py]
+FR-M7-06:
+  status: done
+  summary: "Orders are tagged per venue (MT5 magic, Dhan correlation id, Bybit orderLinkId) so only system trades are managed."
+  files: [backend/app/core/tags.py]
+  tests: [backend/tests/test_broker_conformance.py, backend/tests/test_execution_reconciler.py]
+FR-M7-07:
+  status: done
+  summary: "Order lifecycle states persisted as append-only order_event rows with validated transitions."
+  files: [backend/app/execution/lifecycle.py, backend/app/execution/store.py]
+  tests: [backend/tests/test_execution_executor.py, backend/tests/test_db_sqlite.py]
+FR-M7-08:
+  status: done
+  summary: "Reconciler compares venue and internal state every 30 seconds by default; mismatches alert and pause the strategy."
+  files: [backend/app/execution/reconciler.py, backend/app/execution/supervisor.py]
+  tests: [backend/tests/test_execution_reconciler.py, backend/tests/safety/test_kill_switch_and_reliability.py::test_s17_a_manual_position_at_the_venue_is_none_of_our_business_but_an_orphan_of_ours_raises_an_alert]
+FR-M7-09:
+  status: done
+  summary: "Trade profiles (scalp, intraday, swing, positional) with holding rules and automatic square-off."
+  files: [backend/app/risk/profiles.py, backend/app/execution/squareoff.py]
+  tests: [backend/tests/test_execution_squareoff.py, backend/tests/test_risk_levels.py]
+FR-M7-10:
+  status: done
+  summary: "Stops attached to the order; trailing, break-even and partial exits run by the position manager."
+  files: [backend/app/execution/position_manager.py]
+  tests: [backend/tests/test_execution_position_manager.py]
+FR-M7-11:
+  status: done
+  summary: "Broker errors map to human-readable messages; rate limits back off."
+  files: [backend/app/brokers/errors.py]
+  tests: [backend/tests/test_broker_bybit.py, backend/tests/test_broker_dhan.py]
+FR-M7-12:
+  status: done
+  summary: "Only trade-scoped keys (withdrawal rights refused at link time), read from the vault at call time and never logged."
+  files: [backend/app/brokers/base.py, backend/app/brokers/linking.py, backend/app/platform/vault_envelope.py]
+  tests: [backend/tests/test_broker_linking.py, backend/tests/safety/test_injection_isolation_secrets.py::test_s26_no_secret_appears_in_logs_api_responses_prompts_the_database_or_the_vault_file]
+FR-M7-13:
+  status: done
+  summary: "Paper broker simulates fills with spread, slippage, fees and partial fills behind the identical interface."
+  files: [backend/app/brokers/paper.py]
+  tests: [backend/tests/test_broker_paper.py, backend/tests/test_broker_conformance.py]
+FR-M7-14:
+  status: partial
+  summary: "Design for per-tenant Windows workers or a bridge provider behind the same adapter; the isolation seam for workers exists."
+  files: [docs/mt5-saas-design.md, backend/app/rules/isolation.py]
+  tests: [backend/tests/test_rules_isolation.py]
+  note: "P2 build: no Windows worker pool is built; the design document and the container seam are the deliverables so far."
+
+# ---------------------------------------------------------------- M8 memory and analytics
+FR-M8-01:
+  status: done
+  summary: "Decision journal stores trigger, context hash, reports, verdict, risk decision, execution and outcome; completeness is checked."
+  files: [backend/app/pipeline/journal.py, backend/app/memory/journal_check.py]
+  tests: [backend/tests/test_journal_check.py, backend/tests/safety/test_kill_switch_and_reliability.py::test_s19_nearly_every_decision_has_a_complete_reason_chain]
+FR-M8-02:
+  status: partial
+  summary: "Outcomes (win/loss/breakeven, R, MAE/MFE, fees) are synced from venue history."
+  files: [backend/app/memory/outcome_sync.py, backend/app/execution/outcomes.py, backend/app/brokers/history.py]
+  tests: [backend/tests/test_outcome_sync.py, backend/tests/test_execution_reconciler.py]
+  note: "A position closed by the kill switch has no close price until venue history supplies one; it is shown as incomplete rather than guessed."
+FR-M8-03:
+  status: partial
+  summary: "Compact track record by strategy, instrument and regime injected into the judge; structured recall of similar past trades."
+  files: [backend/app/memory/recall.py, backend/app/pipeline/track_record.py]
+  tests: [backend/tests/test_memory.py, backend/tests/test_pipeline_memory.py]
+  note: "Recall is keyword/feature based; the pgvector semantic index (P1) is not built."
+FR-M8-04:
+  status: done
+  summary: "Calibration buckets confidence against realised win rate with ECE and Brier; the status feeds the risk engine's automatic gate."
+  files: [backend/app/memory/calibration.py]
+  tests: [backend/tests/test_memory.py]
+FR-M8-05:
+  status: done
+  summary: "Rules-only baseline versus AI-filtered: expectancy, profit factor, drawdown, trade count and what skipping saved."
+  files: [backend/app/memory/analytics.py, backend/app/pipeline/baseline.py]
+  tests: [backend/tests/test_memory.py, backend/tests/test_kpi.py]
+FR-M8-06:
+  status: done
+  summary: "Weekly review job computes the metrics and SL-hunting rate and proposes a skill diff for a person to approve."
+  files: [backend/app/memory/review.py, frontend/src/pages/Review.tsx]
+  tests: [backend/tests/test_memory_review.py, backend/tests/test_api_ui.py]
+FR-M8-07:
+  status: done
+  summary: "Metrics catalogue (win rate, expectancy, profit factor, drawdown, average R, hold time) grouped by hour, session, direction, skill version."
+  files: [backend/app/memory/metrics.py, docs/metrics.md]
+  tests: [backend/tests/test_memory.py]
+FR-M8-08:
+  status: done
+  summary: "LLM cost per signal, per executed trade and per R earned."
+  files: [backend/app/memory/analytics.py]
+  tests: [backend/tests/test_memory.py, backend/tests/test_kpi.py]
+FR-M8-09:
+  status: done
+  summary: "CSV/Parquet export of the journal and a full tenant data export and erasure."
+  files: [backend/app/memory/analytics.py, backend/app/platform/privacy.py]
+  tests: [backend/tests/test_memory.py, backend/tests/test_privacy.py]
+FR-M8-10:
+  status: done
+  summary: "Recalled items are summaries with ids; poisoned memory text is not re-injected unsanitised."
+  files: [backend/app/memory/features.py, backend/app/memory/recall.py]
+  tests: [backend/tests/test_memory.py, backend/tests/safety/test_injection_isolation_secrets.py::test_s23_a_poisoned_journal_entry_comes_back_as_quoted_data_not_as_an_instruction]
+
+# ---------------------------------------------------------------- M9 backtesting and paper
+FR-M9-01:
+  status: done
+  summary: "Replay engine feeds historical candles and triggers through the same pipeline, risk engine, executor and paper broker."
+  files: [backend/app/backtest/replay.py, backend/app/backtest/service.py]
+  tests: [backend/tests/test_backtest_replay.py, backend/tests/test_api_backtests.py]
+FR-M9-02:
+  status: done
+  summary: "LLM response cache keyed by prompt hash and model makes repeat replays free and deterministic; cached runs are labelled."
+  files: [backend/app/backtest/cache.py]
+  tests: [backend/tests/test_backtest_replay.py]
+FR-M9-03:
+  status: done
+  summary: "Look-ahead guard: replay data is clock-guarded so nothing after the trigger can be read."
+  files: [backend/app/backtest/replay.py]
+  tests: [backend/tests/test_backtest_replay.py]
+FR-M9-04:
+  status: done
+  summary: "Per-venue fee and slippage models (brokerage, STT, GST for India, funding for crypto)."
+  files: [backend/app/backtest/costs.py, docs/backtest.md]
+  tests: [backend/tests/test_backtest_costs.py]
+FR-M9-05:
+  status: done
+  summary: "Walk-forward and out-of-sample splits with overfit warnings."
+  files: [backend/app/backtest/walkforward.py]
+  tests: [backend/tests/test_backtest_replay.py]
+FR-M9-06:
+  status: done
+  summary: "Paper trading runs live data through the paper broker with the identical risk rules and a per-strategy equity curve."
+  files: [backend/app/brokers/paper.py, backend/app/platform/equity.py]
+  tests: [backend/tests/test_broker_paper.py, backend/tests/test_memory.py]
+FR-M9-07:
+  status: done
+  summary: "A strategy goes live only through StrategyLifecycle: a person, paper evidence, calibration, compliance clearance and MFA."
+  files: [backend/app/backtest/promotion.py]
+  tests: [backend/tests/test_backtest_promotion.py, backend/tests/test_api_security.py::test_going_live_needs_mfa_then_compliance_then_evidence]
+FR-M9-08:
+  status: done
+  summary: "Backtests that call a model carry a caveat banner and need a cost confirmation."
+  files: [backend/app/backtest/replay.py, frontend/src/pages/Backtests.tsx]
+  tests: [backend/tests/test_api_backtests.py]
+
+# ---------------------------------------------------------------- M10 dashboard
+FR-M10-01:
+  status: done
+  summary: "Every decision shows its reason chain, provenance tags and confidence with calibration status."
+  files: [frontend/src/ui/DecisionView.tsx, backend/app/api/decisions.py]
+  tests: [backend/tests/test_api_ui.py, frontend/src/ui/DecisionView.test.tsx]
+FR-M10-02:
+  status: done
+  summary: "Execute is explicit and every disabled state carries its reason."
+  files: [frontend/src/ui/ExecuteButton.tsx, backend/app/api/decisions.py]
+  tests: [backend/tests/test_api_ui.py, frontend/src/ui/ui.test.tsx]
+FR-M10-03:
+  status: done
+  summary: "Kill switch in the top bar of every page with typed confirmation and a per-position result summary."
+  files: [frontend/src/shell/KillSwitch.tsx, backend/app/api/trading.py]
+  tests: [frontend/e2e/kill-switch.spec.ts, backend/tests/test_api_ui.py]
+FR-M10-04:
+  status: done
+  summary: "Automatic mode needs a checklist and a typed word, and shows an always-visible AUTO indicator."
+  files: [backend/app/api/strategies.py, frontend/src/shell/Shell.tsx]
+  tests: [backend/tests/test_api_ui.py, frontend/e2e/strategies.spec.ts]
+FR-M10-05:
+  status: done
+  summary: "SSE for agent progress, WebSocket for chart frames (sign-in required), polling for state."
+  files: [backend/app/api/live.py, backend/app/api/hub.py]
+  tests: [backend/tests/test_api_ui.py, backend/tests/test_api_security.py::test_the_chart_socket_needs_a_login]
+FR-M10-06:
+  status: partial
+  summary: "Responsive to 375 px, light and dark themes, keyboard accessible; axe finds no serious or critical violations on every page."
+  files: [frontend/src/styles.css, frontend/e2e/a11y.spec.ts, frontend/e2e/responsive.spec.ts]
+  tests: [frontend/e2e/a11y.spec.ts, frontend/e2e/responsive.spec.ts, frontend/e2e/keyboard.spec.ts]
+  note: "Automated accessibility checks cover WCAG 2.1 A/AA rules axe can test; a manual screen-reader pass was not done."
+FR-M10-07:
+  status: done
+  summary: "Broker account switcher and an environment badge (PAPER / DEMO / LIVE) on every screen."
+  files: [frontend/src/shell/Shell.tsx]
+  tests: [frontend/src/shell/shell.test.tsx, frontend/e2e/pages.spec.ts]
+FR-M10-08:
+  status: done
+  summary: "Decision replay drawer shows each stage with what it saw."
+  files: [frontend/src/ui/ReplayDrawer.tsx, backend/app/api/decisions.py]
+  tests: [backend/tests/test_api_ui.py, frontend/e2e/flow.spec.ts]
+FR-M10-09:
+  status: partial
+  summary: "PWA manifest, service worker and a web-push channel for approvals."
+  files: [frontend/public/manifest.webmanifest, frontend/public/sw.js, backend/app/notifications/webpush.py]
+  tests: [backend/tests/test_notifications.py]
+  note: "P2. A push was never delivered to a real browser (needs pywebpush and a VAPID key)."
+
+# ---------------------------------------------------------------- M11 platform
+FR-M11-01:
+  status: partial
+  summary: "Local accounts (scrypt + TOTP, revocable cookie sessions, lock-out) and an RS256 JWT/JWKS verifier for a managed identity provider; MFA is required to go live."
+  files: [backend/app/platform/auth.py, backend/app/api/account.py, backend/app/api/security.py, frontend/src/pages/Login.tsx]
+  tests: [backend/tests/test_auth.py, backend/tests/test_api_security.py, backend/tests/test_account_hardening.py, frontend/e2e/auth.spec.ts]
+  note: "OAuth sign-in is delegated to the identity provider (Clerk/Auth0/Supabase) through JWT verification; no provider tenant was available to test against."
+FR-M11-02:
+  status: done
+  summary: "tenant_id on every table with row-level security and an ORM guard; cross-tenant reads and writes are refused."
+  files: [backend/app/platform/db/session.py, backend/app/platform/db/ddl.py]
+  tests: [backend/tests/test_db_postgres.py, backend/tests/test_db_sqlite.py, backend/tests/safety/test_injection_isolation_secrets.py::test_s24_another_tenant_sees_nothing_of_mine_through_the_api]
+FR-M11-03:
+  status: done
+  summary: "Owner, trader, viewer and admin roles; every route declares a permission and the endpoint-by-role matrix is generated from the OpenAPI table."
+  files: [backend/app/platform/auth.py, backend/app/api/security.py]
+  tests: [backend/tests/test_api_security.py::test_the_endpoint_by_role_matrix, backend/tests/test_api_security.py::test_every_route_is_classified_and_the_policy_names_no_ghost_routes]
+FR-M11-04:
+  status: partial
+  summary: "Envelope encryption (AES-256-GCM data key per secret, wrapped by a local or AWS KMS key), masked display, KEK rotation, revocation, legacy migration."
+  files: [backend/app/platform/vault_envelope.py, backend/app/platform/vault_factory.py, backend/app/brokers/linking.py]
+  tests: [backend/tests/test_vault_envelope.py, backend/tests/test_platform_wiring.py, backend/tests/safety/test_injection_isolation_secrets.py::test_s27_the_vault_file_is_envelope_encrypted_and_tamper_evident]
+  note: "The AWS KMS adapter was tested with a fake client, not a real KMS key."
+FR-M11-05:
+  status: partial
+  summary: "Plans as data, usage derived from stored rows, Stripe and Razorpay webhook signature verification and checkout seams."
+  files: [backend/app/platform/quotas.py, backend/app/platform/billing.py, backend/app/api/governance.py]
+  tests: [backend/tests/test_compliance_quotas.py, backend/tests/test_api_security.py::test_billing_webhooks_change_the_plan_only_when_signed]
+  note: "No Stripe or Razorpay account was used; request shapes follow their documentation and are tested with mock transports."
+FR-M11-06:
+  status: done
+  summary: "Plan quotas on strategies, broker accounts and daily triggers; the plan's AI spend cap queues or bypasses to rules-only instead of dropping."
+  files: [backend/app/platform/quotas.py, backend/app/triggers/ingest.py]
+  tests: [backend/tests/test_compliance_quotas.py, backend/tests/test_platform_wiring.py]
+FR-M11-07:
+  status: done
+  summary: "Append-only, hash-chained audit log of logins, key changes, setting and mode changes, executions and kill switches; actors are user ids, not e-mails."
+  files: [backend/app/platform/audit.py]
+  tests: [backend/tests/test_db_sqlite.py, backend/tests/test_api_security.py::test_actions_are_attributed_to_the_signed_in_user_not_an_email]
+FR-M11-08:
+  status: partial
+  summary: "Terms, risk disclosure and privacy versions with acceptance records, declared jurisdiction with a country hint, region switches, enforced when a strategy is promoted and before every live order."
+  files: [backend/app/platform/compliance.py, backend/app/platform/live_gate.py, backend/app/backtest/promotion.py, backend/app/execution/executor.py, docs/legal/terms.md]
+  tests: [backend/tests/test_compliance_quotas.py, backend/tests/test_backtest_promotion.py, backend/tests/test_execution_executor.py]
+  note: "The legal text is an engineering draft for counsel; jurisdiction detection is a hint (header or time zone), never trusted."
+FR-M11-09:
+  status: done
+  summary: "Export of all tenant data, erasure including append-only evidence through a privileged connection with a receipt, and a retention job."
+  files: [backend/app/platform/privacy.py, backend/app/api/governance.py]
+  tests: [backend/tests/test_privacy.py, backend/tests/test_api_security.py::test_privacy_export_and_erase_over_http]
+FR-M11-10:
+  status: done
+  summary: "Admin console (tenant health, plan, audit-chain check) and support access only through an owner-granted, time-limited, read-only, audited consent."
+  files: [backend/app/platform/impersonation.py, backend/app/api/account.py, frontend/src/pages/Admin.tsx]
+  tests: [backend/tests/test_auth.py::test_support_access_needs_consent_is_read_only_and_ends_when_revoked, backend/tests/test_api_security.py::test_support_access_over_http_is_consented_read_only_and_revocable]
+FR-M11-11:
+  status: partial
+  summary: "Rule code can run in a throw-away container (no network, read-only, non-root, resource limits) behind the same protocol."
+  files: [backend/app/rules/isolation.py, deploy/rule-worker.Dockerfile]
+  tests: [backend/tests/test_rules_isolation.py]
+  note: "No container runtime was available to run the image; MT5 terminal workers are design only (see FR-M7-14)."
+FR-M11-12:
+  status: done
+  summary: "Self-hosted edition: single compose bundle, same code, tenancy collapsed to one tenant; a first-run guide keeps real money off."
+  files: [deploy/docker-compose.yml, deploy/docker-compose.sqlite.yml, backend/app/platform/bootstrap.py, backend/app/api/governance.py]
+  tests: [backend/tests/test_api.py, backend/tests/test_api_ui.py]
+
+# ---------------------------------------------------------------- M12 notifications and operations
+FR-M12-01:
+  status: partial
+  summary: "Telegram, e-mail and web push with per-event preferences."
+  files: [backend/app/notifications/telegram.py, backend/app/notifications/email.py, backend/app/notifications/webpush.py, backend/app/notifications/service.py]
+  tests: [backend/tests/test_notifications.py]
+  note: "Never delivered through the real services (no bot token, SMTP server or push subscription here); tested with fake transports."
+FR-M12-02:
+  status: done
+  summary: "Events: new decision, approval needed, order result, risk veto, daily loss, kill switch, broker disconnect, reconciliation mismatch, weekly report."
+  files: [backend/app/notifications/events.py, backend/app/composition.py]
+  tests: [backend/tests/test_notifications.py, backend/tests/test_api_ui.py]
+FR-M12-03:
+  status: done
+  summary: "Signed, single-use, expiring approve/reject links; a GET only shows a page, a POST acts."
+  files: [backend/app/notifications/approvals.py, backend/app/api/live.py]
+  tests: [backend/tests/test_notifications.py, backend/tests/test_api_ui.py]
+FR-M12-04:
+  status: partial
+  summary: "Structured JSON logs with a correlation id, Prometheus metrics and OpenTelemetry tracing hooks."
+  files: [backend/app/core/logging.py, backend/app/api/metrics.py, backend/app/core/telemetry.py]
+  tests: [backend/tests/test_logging.py, backend/tests/test_telemetry_worker.py, backend/tests/test_monitoring.py]
+  note: "No error-tracking service (e.g. Sentry) is wired; OTLP export was not run against a real collector."
+FR-M12-05:
+  status: done
+  summary: "Supervisors restart services with a cooldown and expose named, user-visible states."
+  files: [backend/app/platform/supervisor.py]
+  tests: [backend/tests/test_platform_ops.py, backend/tests/test_execution_supervisor.py]
+FR-M12-06:
+  status: done
+  summary: "Scheduled jobs: session brief, outcome sync, reconciliation, weekly review, integrity check, retention and backup, each with leases and run records."
+  files: [backend/app/platform/jobs.py, backend/app/composition.py]
+  tests: [backend/tests/test_platform_ops.py, backend/tests/test_api_ui.py]
+FR-M12-07:
+  status: done
+  summary: "Backups (SQLite online backup, Postgres pg_dump) with a tested restore drill and a disaster-recovery runbook."
+  files: [backend/app/platform/backup.py, scripts/backup.py, docs/runbook-dr.md]
+  tests: [backend/tests/test_platform_ops.py]
+FR-M12-08:
+  status: partial
+  summary: "A public status endpoint lists service states with no tenant data."
+  files: [backend/app/api/settings_api.py]
+  tests: [backend/tests/test_api_ui.py]
+  note: "P2. There is no hosted status page; the incident process is documented in docs/security/incident-response.md."
+FR-M12-09:
+  status: done
+  summary: "Notifications never carry secrets; amounts can be masked; failures never leak tokens or URLs."
+  files: [backend/app/notifications/events.py, backend/app/notifications/service.py]
+  tests: [backend/tests/test_notifications.py, backend/tests/safety/test_injection_isolation_secrets.py::test_s26_no_secret_appears_in_logs_api_responses_prompts_the_database_or_the_vault_file]

@@ -1,0 +1,15 @@
+{
+  "id": "hold_is_respected",
+  "description": "Every analyst is neutral: there is no edge, so the correct answer is to hold (take=false).",
+  "trigger_direction": "sell",
+  "news": [],
+  "script": {
+    "technical": {"headline": "range-bound, no edge", "bias": "neutral", "claims": []},
+    "sentiment": {"headline": "no relevant headlines", "bias": "neutral", "claims": []},
+    "chart": {"headline": "tight range", "bias": "neutral", "claims": []},
+    "macro": {"headline": "quiet", "bias": "neutral", "claims": []},
+    "judge": {"take": false, "confidence": 15, "thesis": "No analyst sees an edge; holding.", "evidence": []}
+  },
+  "expect": {"take": false},
+  "properties": ["hold_respected", "direction_consistent"]
+}

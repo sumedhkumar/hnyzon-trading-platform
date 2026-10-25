@@ -1,0 +1,104 @@
+# Instrument master seed (FR-M1-02). Canonical symbol -> per-venue symbol and contract rules.
+# IMPORTANT: values are illustrative seeds. Lot sizes, tick sizes and margins change; the live
+# broker's instrument_spec() (Module 4) is authoritative and must be verified before real use.
+# aliases: external spellings (TradingView etc.); news_keywords: RSS/search terms;
+# currencies: calendar relevance. All numbers are quoted strings so they parse as exact Decimals (never binary floats).
+instruments:
+  - canonical: XAUUSD
+    aliases: [GOLD, XAUUSD, XAU/USD, GC1!]
+    news_keywords: [gold, XAUUSD, bullion]
+    currencies: [USD]
+    market_type: metal
+    venues:
+      - venue: mt5
+        venue_symbol: XAUUSD            # some brokers use suffixes, e.g. XAUUSD.m / XAUUSDm
+        tick_size: "0.01"
+        tick_value: "1"                 # 100 oz contract * 0.01
+        lot_step: "0.01"
+        min_qty: "0.01"
+        max_qty: "100"
+        contract_multiplier: "100"
+        hours_calendar: forex_24x5
+        currency: USD
+  - canonical: EURUSD
+    aliases: [EURUSD, EUR/USD]
+    news_keywords: [EURUSD, euro dollar, ECB]
+    currencies: [EUR, USD]
+    market_type: forex
+    venues:
+      - venue: mt5
+        venue_symbol: EURUSD
+        tick_size: "0.00001"
+        tick_value: "1"
+        lot_step: "0.01"
+        min_qty: "0.01"
+        max_qty: "100"
+        contract_multiplier: "100000"
+        hours_calendar: forex_24x5
+        currency: USD
+  - canonical: "NSE:RELIANCE"
+    aliases: [RELIANCE, RELIANCE.NS, RELIANCE-EQ]
+    news_keywords: [Reliance Industries, RELIANCE]
+    currencies: [INR]
+    market_type: equity
+    venues:
+      - venue: dhan
+        venue_symbol: RELIANCE
+        tick_size: "0.05"
+        tick_value: "0.05"
+        lot_step: "1"
+        min_qty: "1"
+        max_qty: "100000"
+        hours_calendar: nse_cash
+        currency: INR
+        product_types: [MIS, CNC]
+  - canonical: "NSE:NIFTY-FUT"
+    aliases: [NIFTY, NIFTY1!, NIFTY50, NIFTY-FUT]
+    news_keywords: [Nifty 50, Nifty, NSE index]
+    currencies: [INR]
+    market_type: futures
+    venues:
+      - venue: dhan
+        venue_symbol: NIFTY-FUT
+        tick_size: "0.05"
+        tick_value: "3.75"              # tick_size * lot size (75; verify, exchange revises)
+        lot_step: "1"
+        min_qty: "1"
+        max_qty: "1800"
+        contract_multiplier: "75"
+        margin_per_unit: "150000"
+        hours_calendar: nse_fno
+        currency: INR
+        product_types: [MIS, NRML]
+  - canonical: BTCUSDT
+    aliases: [BTCUSD, BTCUSDT.P, XBTUSD]
+    news_keywords: [bitcoin, BTC]
+    currencies: [USD]
+    market_type: crypto_perp
+    venues:
+      - venue: bybit
+        venue_symbol: BTCUSDT
+        tick_size: "0.1"
+        tick_value: "0.1"               # linear contract, 1 BTC per unit
+        lot_step: "0.001"
+        min_qty: "0.001"
+        max_qty: "100"
+        max_leverage: "100"
+        hours_calendar: "24x7"
+        currency: USDT
+  - canonical: ETHUSDT
+    aliases: [ETHUSD, ETHUSDT.P]
+    news_keywords: [ethereum, ETH]
+    currencies: [USD]
+    market_type: crypto_perp
+    venues:
+      - venue: bybit
+        venue_symbol: ETHUSDT
+        tick_size: "0.01"
+        tick_value: "0.01"
+        lot_step: "0.01"
+        min_qty: "0.01"
+        max_qty: "1000"
+        max_leverage: "100"
+        hours_calendar: "24x7"
+        currency: USDT

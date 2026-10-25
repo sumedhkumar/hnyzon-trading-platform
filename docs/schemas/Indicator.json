@@ -1,0 +1,41 @@
+{
+  "$defs": {
+    "Provenance": {
+      "description": "FR-M1-04: measured data vs model inference.",
+      "enum": [
+        "live",
+        "model_reasoning"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance",
+      "default": "live"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Value"
+    }
+  },
+  "required": [
+    "name",
+    "value"
+  ],
+  "title": "Indicator",
+  "type": "object"
+}
