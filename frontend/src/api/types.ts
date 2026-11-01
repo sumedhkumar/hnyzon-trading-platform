@@ -180,9 +180,19 @@ export interface Candle {
   close: number;
 }
 
+export interface Connectivity {
+  tradingview: { state: "connected" | "disconnected" | "skipped"; chart: { symbol: string | null; timeframe: string | null } | null; detail: string };
+  mt5: { linked: boolean; connected: boolean; detail: string };
+  data_feed: { provider: string; live: boolean };
+}
+
 export interface ChartFrame {
   instrument: string;
   timeframe: string;
+  /** which provider produced the candles, and whether that is a real market feed (false = demo/synthetic) */
+  source?: string;
+  live?: boolean;
+  source_note?: string | null;
   as_of: string;
   tick: { bid: string; ask: string; time: string } | null;
   candles: Candle[];
@@ -207,4 +217,56 @@ export interface ProgressEvent {
   run_id: string;
   stage: string;
   detail: string;
+}
+
+export type FeedHealth = "fresh" | "healthy" | "degraded" | "stale" | "down" | "offline";
+
+export interface NewsItem {
+  headline: string;
+  source: string;
+  topic: string;
+  published_at: string;
+  url: string | null;
+  critical: boolean;
+}
+
+export interface NewsResponse {
+  items: NewsItem[];
+  failed_sources: string[];
+  health: FeedHealth;
+  fetched_at: string;
+  topics: string[];
+}
+
+export interface CalendarRow {
+  time: string;
+  currency: string;
+  impact: "low" | "medium" | "high";
+  title: string;
+  forecast: string | null;
+  previous: string | null;
+}
+
+export interface CalendarResponse {
+  events: CalendarRow[];
+  total: number;
+  shown: number;
+  health: FeedHealth;
+  note: string | null;
+  blackout_active: boolean;
+  checked_at: string;
+}
+
+export interface CriticalItem {
+  kind: "news" | "calendar";
+  text: string;
+  source: string;
+  at: string;
+  url: string | null;
+}
+
+export interface CriticalResponse {
+  items: CriticalItem[];
+  checked_at: string;
+  health: FeedHealth;
 }

@@ -58,6 +58,40 @@ describe("the shell on every page", () => {
   });
 });
 
+describe("the TradingView connectivity badge (top right)", () => {
+  const conn = (tradingview: Record<string, unknown>) => ({
+    tradingview,
+    mt5: { linked: true, connected: true, detail: "ok" },
+    data_feed: { provider: "mt5", live: true },
+  });
+
+  it("shows Connected with the chart and the data source on hover", async () => {
+    mockApi({
+      "/api/v1/meta": META,
+      "/api/v1/overview": overview(),
+      "/api/v1/connectivity": conn({ state: "connected", chart: { symbol: "OANDA:XAUUSD", timeframe: "5" }, detail: "" }),
+    });
+    app();
+    const badge = await screen.findByTestId("tv-status");
+    await waitFor(() => expect(badge).toHaveAttribute("data-state", "connected"));
+    expect(badge).toHaveTextContent("TradingView · Connected");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Chart: OANDA:XAUUSD · 5");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Chart data: live (mt5)");
+  });
+
+  it("shows Disconnected with the reason", async () => {
+    mockApi({
+      "/api/v1/meta": META,
+      "/api/v1/overview": overview(),
+      "/api/v1/connectivity": conn({ state: "disconnected", chart: null, detail: "TradingView Desktop is not reachable on its debug port" }),
+    });
+    app();
+    const badge = await screen.findByTestId("tv-status");
+    await waitFor(() => expect(badge).toHaveAttribute("data-state", "disconnected"));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("not reachable on its debug port");
+  });
+});
+
 describe("Overview answers: is it safe? what did it decide? why?", () => {
   it("renders the three questions, the checks and the pending approval", async () => {
     const decision = { id: "d1", created_at: "2026-01-05T12:00:00Z", status: "awaiting_confirmation", status_label: "Waiting for your confirmation", instrument: "XAUUSD", timeframe: "M15", strategy_id: "s", strategy: "gold", direction: "buy", take: true, confidence: 78, ai_reviewed: true, block_reason: null, mode: "ai_filter", risk_action: "approve", size: "0.1", cached_judgment: false, headline: "Analysts agree on a mild drift." };

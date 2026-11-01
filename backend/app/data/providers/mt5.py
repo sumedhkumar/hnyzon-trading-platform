@@ -58,8 +58,10 @@ class Mt5Provider:
         master: InstrumentMaster | None = None,
         server_offset: timedelta = timedelta(0),
         init_kwargs: dict[str, Any] | None = None,
+        auto_offset: bool = False,
     ) -> None:
         self._clock = clock
+        self._auto_offset = auto_offset  # detect the server-time offset from the first fresh tick
         self._mt5 = mt5_module if mt5_module is not None else import_mt5()
         self._master = master or InstrumentMaster.from_yaml()
         self.server_offset = server_offset
@@ -110,6 +112,20 @@ class Mt5Provider:
         self._symbols[venue_symbol] = chosen
         return chosen
 
+    def _maybe_detect_offset(self, broker: str) -> None:
+        """Runs in the worker thread. A stale tick (market closed) would give a wrong offset, so only a tick
+        within 14 h of now is trusted; otherwise keep the current offset and try again on the next call."""
+        if not self._auto_offset:
+            return
+        assert self._mt5 is not None
+        tick = self._mt5.symbol_info_tick(broker)
+        if tick is None:
+            return
+        diff = float(tick.time) - self._clock.now().timestamp()
+        if abs(diff) <= 14 * 3600:
+            self.server_offset = timedelta(seconds=round(diff / 1800) * 1800)
+            self._auto_offset = False
+
     def _to_utc(self, server_epoch: int | float) -> datetime:
         return datetime.fromtimestamp(float(server_epoch), UTC) - self.server_offset
 
@@ -144,6 +160,7 @@ class Mt5Provider:
             if const is None:
                 raise ProviderConfigError(f"mt5: timeframe {timeframe!r} unsupported")
             broker = self._broker_symbol(spec.venue_symbol)
+            self._maybe_detect_offset(broker)
             # +1 bar: the newest returned bar is the forming one; request in server-time-as-UTC
             date_from = (limit + self.server_offset).replace(tzinfo=UTC)
             rates = self._mt5.copy_rates_from(broker, const, date_from, n + 1)

@@ -13,6 +13,8 @@ import Backtests from "./pages/Backtests";
 import { DecisionList, DecisionPage } from "./pages/Decisions";
 import Desk from "./pages/Desk";
 import Login from "./pages/Login";
+import News from "./pages/News";
+import NewsCalendar from "./pages/NewsCalendar";
 import Overview from "./pages/Overview";
 import Positions from "./pages/Positions";
 import ReviewPage from "./pages/Review";
@@ -55,6 +57,8 @@ function Gate() {
                 <Route path="desk" element={<Desk />} />
                 <Route path="positions" element={<Positions />} />
                 <Route path="markets" element={<Suspense fallback={<p role="status">Loading chart…</p>}><Markets /></Suspense>} />
+                <Route path="news" element={<News />} />
+                <Route path="news-calendar" element={<NewsCalendar />} />
                 <Route path="strategies" element={<StrategyList />} />
                 <Route path="strategies/:id" element={<StrategyPage />} />
                 <Route path="skills" element={<SkillList />} />

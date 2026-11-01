@@ -826,6 +826,43 @@ async def test_the_chart_frame_carries_candles_a_quote_and_markers_for_triggers_
     assert (await rig.client.get("/api/v1/chart/XAUUSD/M7")).status_code == 422
 
 
+async def test_the_chart_says_where_its_candles_come_from_and_labels_a_demo_fallback(
+    rig: Rig,
+) -> None:
+    from app.core.enums import Venue
+    from app.data.errors import DataError
+
+    frame = await rig.get("/api/v1/chart/XAUUSD/M15", bars=20)
+    assert frame["source"] == "demo" and frame["live"] is False
+
+    class Down:
+        name = "mt5"
+        execution_grade = True
+
+        async def ohlcv(self, *a: object, **k: object) -> list[object]:
+            raise DataError("terminal not running")
+
+        tick = ohlcv
+
+    rig.stack.providers._providers[Venue.MT5] = Down()  # type: ignore[assignment]
+    # a configured fake source keeps its fail-closed 503 ...
+    assert (await rig.client.get("/api/v1/chart/XAUUSD/M15")).status_code == 503
+    # ... a configured live source falls back to demo candles that are labelled as such
+    rig.stack.settings = rig.stack.settings.model_copy(update={"data_provider": "mt5"})
+    fallback = await rig.get("/api/v1/chart/XAUUSD/M15", bars=20)
+    assert fallback["live"] is False and fallback["source"] == "demo"
+    assert "terminal not running" in fallback["source_note"] and len(fallback["candles"]) == 20
+
+
+async def test_connectivity_reports_tradingview_mt5_and_the_data_feed(rig: Rig) -> None:
+    status = await rig.get("/api/v1/connectivity")
+    assert status["tradingview"]["state"] == "disconnected" and status["tradingview"]["chart"] is None
+    assert status["data_feed"] == {"provider": "fake", "live": False}
+    assert status["mt5"]["linked"] is False
+    await rig.post("/api/v1/setup/tradingview/skip", {}, expect=200)
+    assert (await rig.get("/api/v1/connectivity"))["tradingview"]["state"] == "skipped"
+
+
 async def test_jobs_services_status_and_integrity(rig: Rig) -> None:
     jobs = (await rig.get("/api/v1/jobs"))["items"]
     assert {j["name"] for j in jobs} >= {

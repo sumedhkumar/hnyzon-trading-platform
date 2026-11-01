@@ -16,8 +16,32 @@
       "title": "Currency",
       "type": "string"
     },
+    "forecast": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Forecast"
+    },
     "impact": {
       "$ref": "#/$defs/Impact"
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Previous"
     },
     "time": {
       "format": "date-time",

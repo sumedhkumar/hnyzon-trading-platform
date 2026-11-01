@@ -611,3 +611,32 @@ async def test_factory_builds_each_backend_and_fails_closed_on_bad_config() -> N
     assert isinstance(
         build_provider(load_settings(llm_provider="anthropic"), vault), AnthropicProvider
     )
+
+
+async def test_factory_deepseek_uses_env_key_then_vault() -> None:
+    seen: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("authorization"))
+        return httpx.Response(
+            200,
+            json={"model": "deepseek-chat", "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 1, "completion_tokens": 1}},
+        )
+
+    vault = FakeKeyVault()
+    for settings, expect in (
+        (load_settings(llm_provider="deepseek", deepseek_api_key="sk-env"), "Bearer sk-env"),
+        (load_settings(llm_provider="deepseek"), None),
+    ):
+        provider = build_provider(settings, vault)
+        assert isinstance(provider, OpenAICompatProvider)
+        assert str(provider._client.base_url).startswith("https://api.deepseek.com")
+        provider._client = httpx.AsyncClient(base_url="https://api.deepseek.com", transport=httpx.MockTransport(handler))
+        await provider.complete(req())
+        assert seen[-1] == expect
+        await provider.aclose()
+    await vault.put_secret("llm:api_key", "sk-vault")
+    provider = build_provider(load_settings(llm_provider="deepseek"), vault)
+    provider._client = httpx.AsyncClient(base_url="https://api.deepseek.com", transport=httpx.MockTransport(handler))
+    await provider.complete(req())
+    assert seen[-1] == "Bearer sk-vault"

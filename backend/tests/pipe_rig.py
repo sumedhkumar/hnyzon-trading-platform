@@ -147,7 +147,7 @@ class PipeRig:
             clock,
             [
                 RawHeadline(
-                    "Gold steadies as traders weigh the dollar", "wire", NOW - timedelta(minutes=40)
+                    "Gold price steadies as traders weigh the dollar", "wire", NOW - timedelta(minutes=40)
                 )
             ],
             master=self.master,

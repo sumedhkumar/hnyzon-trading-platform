@@ -270,8 +270,9 @@ class FinnhubNews:
 class FeedSpec:
     name: str
     url: str
-    market: str  # all | NSE | crypto | forex
+    market: str  # all | NSE | crypto | forex | context (News tab only, never used for an instrument)
     filter: bool
+    topic: str = ""  # gold | fx | macro | india: set => the feed also feeds the News tab (unfiltered)
 
     def applies(self, canonical: str, market_type: MarketType) -> bool:
         if self.market == "all":
@@ -285,7 +286,10 @@ class FeedSpec:
 
 def load_feeds(path: Path = DEFAULT_FEEDS) -> list[FeedSpec]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    return [FeedSpec(f["name"], f["url"], f["market"], bool(f["filter"])) for f in data["feeds"]]
+    return [
+        FeedSpec(f["name"], f["url"], f["market"], bool(f["filter"]), str(f.get("topic", "")))
+        for f in data["feeds"]
+    ]
 
 
 def parse_rss(xml_text: str, source: str) -> list[RawHeadline]:
@@ -369,6 +373,35 @@ class RssNews:
         if feed.filter:
             rows = [r for r in rows if _matches(r.title, keywords)]
         return feed, rows, fetched.stale
+
+    async def _plain(self, feed: FeedSpec) -> tuple[FeedSpec, list[RawHeadline], bool]:
+        """One feed as published: no instrument query, no keyword filter (the News tab shows the whole market)."""
+
+        async def fetch_text() -> str:
+            response = await self._client.get(feed.url)
+            raise_for_status(response, what=f"rss {feed.name}")
+            parse_rss(response.text, feed.name)  # validate BEFORE it can be cached
+            return response.text
+
+        fetched = await self._rc(feed).call(f"feed:{feed.url}", fetch_text, ttl=180.0)
+        return feed, parse_rss(fetched.value, feed.name), fetched.stale
+
+    async def context(
+        self,
+    ) -> tuple[list[tuple[FeedSpec, RawHeadline]], tuple[str, ...], bool, int]:
+        """Headlines of every topic feed: (feed, headline) rows, failed feed names, any-stale, feeds tried."""
+        feeds = [f for f in self._feeds if f.topic]
+        results = await asyncio.gather(*(self._plain(f) for f in feeds), return_exceptions=True)
+        rows: list[tuple[FeedSpec, RawHeadline]] = []
+        failed: list[str] = []
+        stale = False
+        for feed, res in zip(feeds, results, strict=True):
+            if isinstance(res, BaseException):
+                failed.append(feed.name)
+                continue
+            rows.extend((feed, r) for r in res[1])
+            stale = stale or res[2]
+        return rows, tuple(failed), stale, len(feeds)
 
     async def fetch(
         self,

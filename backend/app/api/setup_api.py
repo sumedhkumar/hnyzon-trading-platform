@@ -6,7 +6,9 @@ risk-limit / strategy record that an admin can change afterwards in Settings.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import time
 import uuid
 from typing import Any
 
@@ -82,6 +84,72 @@ async def setup_status(
     stack: Stack = Depends(stack_dep), tenant: uuid.UUID = Depends(tenant_id_dep)
 ) -> dict[str, Any]:
     return await _status(stack, tenant)
+
+
+_probe_cache: dict[int, tuple[float, dict[str, Any]]] = {}
+PROBE_SECONDS = 5.0
+
+
+async def _probe_tradingview(stack: Stack) -> dict[str, Any]:
+    """Ask the bridge whether TradingView Desktop is really reachable (cached, so header polling stays cheap)."""
+    now = time.monotonic()
+    hit = _probe_cache.get(id(stack))
+    if hit and now - hit[0] < PROBE_SECONDS:
+        return hit[1]
+    client = stack.chart.client
+    if client is None:
+        out: dict[str, Any] = {"reachable": False, "detail": "not connected"}
+    else:
+        try:
+            result = await asyncio.wait_for(client.call_tool("tv_health_check", {}), timeout=4.0)
+            data = result.data if isinstance(result.data, dict) else {}
+            if result.is_error or not data.get("cdp_connected"):
+                out = {
+                    "reachable": False,
+                    "detail": "TradingView Desktop is not reachable on its debug port",
+                }
+            else:
+                out = {
+                    "reachable": True,
+                    "symbol": data.get("chart_symbol"),
+                    "timeframe": data.get("chart_resolution"),
+                    "detail": "",
+                }
+        except Exception as exc:
+            out = {"reachable": False, "detail": f"bridge unreachable ({type(exc).__name__})"}
+    _probe_cache[id(stack)] = (now, out)
+    return out
+
+
+@router.get("/connectivity")
+async def connectivity(
+    stack: Stack = Depends(stack_dep), tenant: uuid.UUID = Depends(tenant_id_dep)
+) -> dict[str, Any]:
+    """One small read for the header badge: TradingView, MT5 and which source feeds the charts."""
+    status = await _status(stack, tenant)
+    tv = status["tradingview"]
+    probe = await _probe_tradingview(stack) if tv["connected"] else {}
+    if tv["connected"]:
+        state = "connected" if probe.get("reachable") else "disconnected"
+    else:
+        state = "skipped" if tv["skipped"] else "disconnected"
+    detail = probe.get("detail") or ("" if state == "connected" else "TradingView is not connected")
+    provider = stack.settings.data_provider
+    return {
+        "tradingview": {
+            "state": state,
+            "chart": {"symbol": probe.get("symbol"), "timeframe": probe.get("timeframe")}
+            if state == "connected"
+            else None,
+            "detail": detail,
+        },
+        "mt5": {
+            "linked": status["mt5"]["linked"],
+            "connected": bool(status["mt5"].get("connected")),
+            "detail": status["mt5"].get("detail", ""),
+        },
+        "data_feed": {"provider": provider, "live": provider in ("mt5", "tradingview")},
+    }
 
 
 @router.post("/setup/tradingview/connect")

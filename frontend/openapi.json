@@ -2873,6 +2873,30 @@
         ]
       }
     },
+    "/api/v1/connectivity": {
+      "get": {
+        "description": "One small read for the header badge: TradingView, MT5 and which source feeds the charts.",
+        "operationId": "connectivity_api_v1_connectivity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Connectivity Api V1 Connectivity Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Connectivity",
+        "tags": [
+          "setup"
+        ]
+      }
+    },
     "/api/v1/decisions": {
       "get": {
         "operationId": "list_decisions_api_v1_decisions_get",
@@ -3595,6 +3619,192 @@
         "summary": "Meta",
         "tags": [
           "v1"
+        ]
+      }
+    },
+    "/api/v1/news": {
+      "get": {
+        "description": "Market headlines across gold, FX, macro and India, newest first. ``health`` says whether to trust them.",
+        "operationId": "news_api_v1_news_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "topic",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response News Api V1 News Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "News",
+        "tags": [
+          "market-context"
+        ]
+      }
+    },
+    "/api/v1/news/calendar": {
+      "get": {
+        "description": "This week's economic calendar. Filters only change what is listed; the blackout flag always looks at every event.",
+        "operationId": "news_calendar_api_v1_news_calendar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "impact",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Impact"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "upcoming",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Upcoming",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response News Calendar Api V1 News Calendar Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "News Calendar",
+        "tags": [
+          "market-context"
+        ]
+      }
+    },
+    "/api/v1/news/critical": {
+      "get": {
+        "description": "Only what matters right now, for the Overview ticker: high-impact releases around now and critical headlines.",
+        "operationId": "news_critical_api_v1_news_critical_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response News Critical Api V1 News Critical Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "News Critical",
+        "tags": [
+          "market-context"
         ]
       }
     },

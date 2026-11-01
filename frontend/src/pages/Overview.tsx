@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import type { BrokerInfo } from "../api/types";
 import { useShell } from "../shell/context";
 import { Badge } from "../ui/Badge";
+import { CriticalTicker } from "../ui/CriticalTicker";
 import { Orb } from "../ui/Orb";
 import { Empty, ErrorBox, Loading } from "../ui/States";
 import { calibrationTone, num, signed, statusTone, time } from "../ui/format";
@@ -309,6 +310,7 @@ export default function Overview() {
           </div>
         </section>
       </div>
+      <CriticalTicker />
     </div>
   );
 }

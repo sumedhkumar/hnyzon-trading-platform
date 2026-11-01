@@ -43,16 +43,18 @@ All variables use the `HNYZON_` prefix.
 | `HNYZON_UNKNOWN_RESOLVE_DELAY_SECONDS` | `float` | `1.0` | Delay between client-order-id lookups while resolving an UNKNOWN order. |
 | `HNYZON_RECONCILE_INTERVAL_SECONDS` | `int` | `30` | How often the reconciler compares broker state with the database. |
 | `HNYZON_KILL_SWITCH_TIMEOUT_SECONDS` | `float` | `8.0` | Per-broker time budget for the kill-switch close sweep (target < 10 s total). |
-| `HNYZON_LLM_PROVIDER` | `str` | `'fake'` | LLM backend: anthropic | openai_compat | fake (offline, deterministic). |
+| `HNYZON_LLM_PROVIDER` | `str` | `'fake'` | LLM backend: anthropic | deepseek | openai_compat | fake (offline, deterministic). |
 | `HNYZON_LLM_MODEL_FAST` | `str` | `'claude-sonnet-5-5'` | Model id for the fast tier (analysts, summaries). |
 | `HNYZON_LLM_MODEL_DEEP` | `str` | `'claude-opus-5-5'` | Model id for the deep tier (the judge, thinking on). |
 | `HNYZON_LLM_TIMEOUT_FAST_SECONDS` | `float` | `90.0` | Hard timeout per fast-tier call. |
 | `HNYZON_LLM_TIMEOUT_DEEP_SECONDS` | `float` | `240.0` | Hard timeout per deep-tier call. |
 | `HNYZON_LLM_MAX_RETRIES` | `int` | `2` | Retries (with jitter) for transient LLM errors; never for auth/refusal. |
 | `HNYZON_LLM_OPENAI_BASE_URL` | `str \| None` | `None` | Base URL of an OpenAI-compatible server (e.g. http://localhost:11434/v1). |
+| `HNYZON_DEEPSEEK_API_KEY` | `pydantic.types.SecretStr \| None` | `None` | DeepSeek API key for llm_provider=deepseek; when absent the vault key llm:api_key is used. |
+| `HNYZON_DEEPSEEK_BASE_URL` | `str` | `'https://api.deepseek.com'` | Base URL of the DeepSeek API (chat completions are served under it). |
 | `HNYZON_CONTEXT_TOKEN_BUDGET` | `int` | `24000` | Target size of the bounded prompt (context pack), in tokens. |
 | `HNYZON_JUDGE_FALLBACK` | `str` | `'skip'` | When the judge is unavailable: skip | rules_only (flagged ai_reviewed=false). |
-| `HNYZON_DATA_PROVIDER` | `str` | `'fake'` | Market data source for all venues: fake (deterministic demo data) | yfinance (research-grade). |
+| `HNYZON_DATA_PROVIDER` | `str` | `'fake'` | Market data source: fake (deterministic demo data) | yfinance (research-grade) | mt5 (live candles from the MetaTrader 5 terminal for the MT5 venue) | tradingview (live candles from the connected TradingView Desktop chart for the MT5 venue). mt5 and tradingview keep demo data for the other venues and the paper broker. |
 | `HNYZON_PAPER_STARTING_BALANCE` | `Decimal` | `Decimal('10000')` | Starting balance of the built-in paper account. |
 | `HNYZON_PUBLIC_BASE_URL` | `str` | `'http://localhost:8000'` | External URL of the API; used to build approve/reject links in notifications. |
 | `HNYZON_START_KILL_SWITCH_ENGAGED` | `bool` | `False` | Boot with the tenant kill switch engaged (use after a restore or an incident; see the DR runbook). |

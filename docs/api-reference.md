@@ -74,6 +74,14 @@ Mutating calls take a JSON body (even an empty `{}`); unknown fields are rejecte
 | GET | `/api/v1/chart/{instrument}/{timeframe}` | Chart |
 | GET | `/api/v1/events` | Server-sent events: ``progress`` (agent stages), ``decision``, ``order``, ``kill_switch``, ``service``, ``job``, ``notification``. |
 
+## market-context
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/v1/news` | Market headlines across gold, FX, macro and India, newest first. ``health`` says whether to trust them. |
+| GET | `/api/v1/news/calendar` | This week's economic calendar. Filters only change what is listed; the blackout flag always looks at every event. |
+| GET | `/api/v1/news/critical` | Only what matters right now, for the Overview ticker: high-impact releases around now and critical headlines. |
+
 ## misc
 
 | Method | Path | What it does |
@@ -120,6 +128,7 @@ Mutating calls take a JSON body (even an empty `{}`); unknown fields are rejecte
 
 | Method | Path | What it does |
 |---|---|---|
+| GET | `/api/v1/connectivity` | One small read for the header badge: TradingView, MT5 and which source feeds the charts. |
 | POST | `/api/v1/setup/start` | Apply the default risk limits and a starter strategy (only where none exist yet), routed to the linked MT5 account. |
 | GET | `/api/v1/setup/status` | Setup Status |
 | DELETE | `/api/v1/setup/tradingview` | Disconnect Tradingview |

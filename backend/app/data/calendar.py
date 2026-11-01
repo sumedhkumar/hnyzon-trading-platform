@@ -45,8 +45,13 @@ def parse_impact(value: object) -> Impact | None:
     return {"high": Impact.HIGH, "medium": Impact.MEDIUM, "low": Impact.LOW}.get(text)
 
 
+def _figure(value: object) -> str | None:
+    text = str(value or "").strip()[:40]
+    return text or None
+
+
 def parse_feed(rows: Any) -> list[CalendarEvent]:
-    """FairEconomy-style rows: {title, country(=currency), date(ISO+offset), impact}."""
+    """FairEconomy-style rows: {title, country(=currency), date(ISO+offset), impact, forecast, previous}."""
     if not isinstance(rows, list):
         raise DataError("calendar: unexpected payload", missing_input="calendar_feed")
     out: list[CalendarEvent] = []
@@ -66,6 +71,8 @@ def parse_feed(rows: Any) -> list[CalendarEvent]:
                 currency=str(r.get("country", "")).upper(),
                 title=str(r.get("title", "")).strip()[:200],
                 impact=impact,
+                forecast=_figure(r.get("forecast")),
+                previous=_figure(r.get("previous")),
             )
         )
     return sorted(out, key=lambda e: e.time)

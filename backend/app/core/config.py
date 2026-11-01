@@ -189,7 +189,7 @@ class Settings(BaseSettings):
     # --- Module 5: LLM + agents -----------------------------------------------------------
     llm_provider: str = Field(
         default="fake",
-        description="LLM backend: anthropic | openai_compat | fake (offline, deterministic).",
+        description="LLM backend: anthropic | deepseek | openai_compat | fake (offline, deterministic).",
     )
     llm_model_fast: str = Field(
         default="claude-sonnet-5-5", description="Model id for the fast tier (analysts, summaries)."
@@ -214,6 +214,14 @@ class Settings(BaseSettings):
         default=None,
         description="Base URL of an OpenAI-compatible server (e.g. http://localhost:11434/v1).",
     )
+    deepseek_api_key: SecretStr | None = Field(
+        default=None,
+        description="DeepSeek API key for llm_provider=deepseek; when absent the vault key llm:api_key is used.",
+    )
+    deepseek_base_url: str = Field(
+        default="https://api.deepseek.com",
+        description="Base URL of the DeepSeek API (chat completions are served under it).",
+    )
     context_token_budget: int = Field(
         default=24000,
         ge=2000,
@@ -226,7 +234,12 @@ class Settings(BaseSettings):
     # --- Module 7: composition, notifications, operations ------------------------------------
     data_provider: str = Field(
         default="fake",
-        description="Market data source for all venues: fake (deterministic demo data) | yfinance (research-grade).",
+        description=(
+            "Market data source: fake (deterministic demo data) | yfinance (research-grade) | "
+            "mt5 (live candles from the MetaTrader 5 terminal for the MT5 venue) | "
+            "tradingview (live candles from the connected TradingView Desktop chart for the MT5 venue). "
+            "mt5 and tradingview keep demo data for the other venues and the paper broker."
+        ),
     )
     paper_starting_balance: Decimal = Field(
         default=Decimal("10000"),

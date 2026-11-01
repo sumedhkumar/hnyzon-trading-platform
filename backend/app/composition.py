@@ -44,8 +44,15 @@ from app.core.logging import get_logger
 from app.core.models import TriggerEvent
 from app.core.models.ops import Notification
 from app.data.calendar import CalendarService, StaticCalendar, WeeklyJsonCalendar
+from app.data.market_context import MarketContext
 from app.data.market_hours import HolidayCalendar, MarketHours
-from app.data.news import NewsProvider, StaticNewsProvider, default_news_provider, load_feeds
+from app.data.news import (
+    NewsProvider,
+    RssNews,
+    StaticNewsProvider,
+    default_news_provider,
+    load_feeds,
+)
 from app.data.providers.demo import DemoProvider
 from app.data.providers.registry import ProviderRegistry
 from app.data.sentiment import FinbertScorer
@@ -170,6 +177,8 @@ class Stack:
     billing: dict[str, BillingProvider]
     impersonation: ImpersonationService | None
     chart: SwitchableChartBridge = field(default_factory=SwitchableChartBridge)
+    calendar: CalendarService | None = None  # News calendar tab and Overview ticker (display only)
+    market_context: MarketContext | None = None
 
     async def tenants(self) -> list[uuid.UUID]:
         if self.settings.single_tenant:
@@ -267,9 +276,26 @@ def _default_vault(settings: Settings) -> KeyVault:
     return build_vault(settings)
 
 
-def _data_providers(settings: Settings, clock: Clock, master: InstrumentMaster) -> ProviderRegistry:
+def _data_providers(
+    settings: Settings,
+    clock: Clock,
+    master: InstrumentMaster,
+    chart: SwitchableChartBridge | None = None,
+) -> ProviderRegistry:
     registry = ProviderRegistry()
-    if settings.data_provider == "yfinance":
+    if settings.data_provider in ("mt5", "tradingview"):
+        # live candles for the MT5 venue only; every other venue (and the paper broker) keeps the demo path
+        for venue in ALL_VENUES:
+            if venue is Venue.MT5:
+                registry.register(venue, _live_mt5_venue(settings, clock, master, chart))
+            else:
+                registry.register(
+                    venue,
+                    DemoProvider(
+                        clock, master=master, venue=venue if venue is not Venue.PAPER else Venue.MT5
+                    ),
+                )
+    elif settings.data_provider == "yfinance":
         from app.data.providers.yfinance import YfinanceProvider
 
         shared: MarketDataProvider = YfinanceProvider(clock, master=master)
@@ -284,6 +310,19 @@ def _data_providers(settings: Settings, clock: Clock, master: InstrumentMaster) 
                 ),
             )
     return registry
+
+
+def _live_mt5_venue(
+    settings: Settings, clock: Clock, master: InstrumentMaster, chart: SwitchableChartBridge | None
+) -> MarketDataProvider:
+    if settings.data_provider == "tradingview":
+        from app.data.providers.tradingview import TradingViewProvider
+
+        bridge = chart if chart is not None else SwitchableChartBridge()
+        return TradingViewProvider(clock, lambda: bridge.client, master=master)
+    from app.data.providers.mt5 import Mt5Provider
+
+    return Mt5Provider(clock, master=master, auto_offset=True)
 
 
 def _hours(settings: Settings) -> MarketHours:
@@ -303,6 +342,14 @@ def _news_source(settings: Settings, clock: Clock, master: InstrumentMaster) -> 
     return default_news_provider(
         clock, finnhub_key=settings.finnhub_api_key, master=master, feeds=feeds, scorer=scorer
     )
+
+
+def _market_context(settings: Settings, clock: Clock, master: InstrumentMaster) -> MarketContext:
+    """The News tabs read the same feeds file as the analysts; offline (empty, labelled) unless news is live."""
+    if settings.news_source != "live":
+        return MarketContext(clock, None)
+    feeds = load_feeds(Path(settings.news_feeds_file)) if settings.news_feeds_file else None
+    return MarketContext(clock, RssNews(clock, feeds=feeds, master=master))
 
 
 def _calendar_source(settings: Settings, clock: Clock) -> Any:
@@ -549,7 +596,8 @@ def build_stack(
     prices = PriceTable()
     usage = UsageStore(db, clock, ids)
     llm = llm or build_llm(settings, vault, prices)
-    providers = providers or _data_providers(settings, clock, master)
+    chart = SwitchableChartBridge()  # shared: the pipeline's chart context and the tradingview data source
+    providers = providers or _data_providers(settings, clock, master, chart)
     brokers = BrokerRegistry()
     paper = PaperBroker(
         clock,
@@ -772,7 +820,6 @@ def build_stack(
                 ),
             )
 
-    chart = SwitchableChartBridge()
     deps = PipelineDeps(
         db=db, clock=clock, ids=ids, llm=llm, prices=prices, usage=usage, prompts=PromptRegistry(), skills=skills,
         journal=DecisionJournal(db, clock, ids), track=track, snapshot_builder=lambda venue: ref[0].snapshot_builder(venue), master=master,
@@ -852,6 +899,7 @@ def build_stack(
         approvals=approvals, supervisor=supervisor, scheduler=scheduler, exec_supervisor=exec_supervisor, archive=deps.archive, paper=paper, notify=notify,
         broker_factory=broker_factory or default_factory(clock, vault, master, mt5_terminal_path=settings.mt5_terminal_path), auth=auth, local_auth=local_auth, compliance=compliance, quotas=quotas,
         privacy=privacy, live_gate=live_gate, billing=billing, impersonation=impersonation, chart=chart,
+        calendar=calendar, market_context=_market_context(settings, clock, master),
     )  # fmt: skip
     ref.append(stack)
     return stack

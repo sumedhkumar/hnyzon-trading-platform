@@ -112,6 +112,11 @@ export default function Markets() {
           </select>
         </label>
         <Badge tone={mode === "websocket" ? "ok" : "neutral"}>{mode === "websocket" ? "live" : mode === "polling" ? "refreshing every 10 s" : "connecting"}</Badge>
+        {frame?.source && (
+          <Badge tone={frame.live ? "ok" : "warn"} title={frame.source_note ?? undefined}>
+            {frame.live ? `Live data (${frame.source})` : "Demo data — not a real market"}
+          </Badge>
+        )}
         {frame?.tick && (
           <span className="muted">
             bid {num(frame.tick.bid)} / ask {num(frame.tick.ask)}

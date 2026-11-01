@@ -53,6 +53,21 @@ def build_provider(
             settings.llm_openai_base_url, model_fast=settings.llm_model_fast, model_deep=settings.llm_model_deep,
             api_key=optional_key, prices=prices,
         )  # fmt: skip
+    if kind == "deepseek":
+        env_key = settings.deepseek_api_key.get_secret_value() if settings.deepseek_api_key else ""
+
+        async def deepseek_key() -> str | None:
+            if env_key:
+                return env_key
+            try:
+                return await vault.get_secret(OPENAI_COMPAT_KEY)
+            except KeyError:
+                return None  # the server answers 401 -> LLMAuthError
+
+        return OpenAICompatProvider(
+            settings.deepseek_base_url, model_fast=settings.llm_model_fast, model_deep=settings.llm_model_deep,
+            api_key=deepseek_key, prices=prices,
+        )  # fmt: skip
     raise ConfigError(f"unknown llm_provider {kind!r}", missing_input="llm_provider")
 
 

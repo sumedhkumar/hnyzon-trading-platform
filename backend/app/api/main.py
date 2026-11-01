@@ -17,6 +17,7 @@ from app.api import (
     governance,
     health,
     live,
+    market_context,
     research,
     settings_api,
     setup_api,
@@ -185,6 +186,7 @@ def create_app(
         setup_api,
         research,
         live,
+        market_context,
         account,
         governance,
     ):

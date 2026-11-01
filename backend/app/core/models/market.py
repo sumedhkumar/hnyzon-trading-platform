@@ -77,6 +77,8 @@ class CalendarEvent(FrozenModel):
     currency: str
     title: str
     impact: Impact
+    forecast: str | None = None  # as published ("0.3%", "91.7"); display only, never parsed for decisions
+    previous: str | None = None
 
 
 class CalendarWindow(FrozenModel):

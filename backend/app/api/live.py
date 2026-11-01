@@ -35,11 +35,13 @@ from app.core.enums import Venue
 from app.core.errors import UnknownInstrumentError
 from app.data.errors import DataError
 from app.data.providers.base import supported_timeframes, timeframe_delta
+from app.data.providers.demo import DemoProvider
 from app.notifications.approvals import LinkError
 from app.platform.db.models import PositionRecord, TriggerEventRow
 
 router = APIRouter(prefix="/api/v1", tags=["live"])
 CHART_BARS = 200
+LIVE_SOURCES = frozenset({"mt5", "tradingview"})
 
 
 @router.get("/events")
@@ -69,10 +71,22 @@ async def chart_frame(
             status_code=422, detail=f"timeframe must be one of {list(supported_timeframes())}"
         )
     provider = stack.providers.get(venue)
+    live = True
+    note: str | None = None
     try:
         candles = await provider.ohlcv(canonical, timeframe.upper(), bars)
     except DataError as exc:
-        raise HTTPException(status_code=503, detail=f"no market data: {exc.message}") from None
+        if stack.settings.data_provider not in LIVE_SOURCES or venue is not Venue.MT5:
+            raise HTTPException(status_code=503, detail=f"no market data: {exc.message}") from None
+        # display only: the chart falls back to labelled demo candles; decisions never do
+        provider = DemoProvider(stack.clock, master=stack.master, venue=Venue.MT5)
+        live, note = False, exc.message[:200]
+        try:
+            candles = await provider.ohlcv(canonical, timeframe.upper(), bars)
+        except DataError as fallback_exc:
+            raise HTTPException(
+                status_code=503, detail=f"no market data: {fallback_exc.message}"
+            ) from None
     tick = None
     try:
         t = await provider.tick(canonical)
@@ -127,6 +141,7 @@ async def chart_frame(
                     }
                 )
     return {
+        "source": provider.name, "live": live and provider.name not in {"fake", "demo"}, "source_note": note,
         "instrument": canonical, "timeframe": timeframe.upper(), "venue": venue.value, "as_of": stamp(stack.clock.now()), "tick": tick, "markers": sorted(markers, key=lambda m: m["time"] or ""),
         "candles": [{"time": int(c.time.timestamp()), "open": float(c.open), "high": float(c.high), "low": float(c.low), "close": float(c.close), "volume": float(c.volume)} for c in candles],
     }  # fmt: skip

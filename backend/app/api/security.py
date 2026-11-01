@@ -46,6 +46,7 @@ POLICY: dict[tuple[str, str], Permission | _Public] = {
     ("GET", "/api/v1/meta"): P.READ, ("GET", "/api/v1/tenant"): P.READ, ("GET", "/api/v1/overview"): P.READ,
     ("GET", "/api/v1/services"): P.READ, ("GET", "/api/v1/jobs"): P.READ,
     ("GET", "/api/v1/events"): P.READ, ("GET", "/api/v1/chart/{instrument}/{timeframe}"): P.READ,
+    ("GET", "/api/v1/news"): P.READ, ("GET", "/api/v1/news/calendar"): P.READ, ("GET", "/api/v1/news/critical"): P.READ,
     ("GET", "/api/v1/decisions"): P.READ, ("GET", "/api/v1/decisions/{decision_id}"): P.READ,
     ("GET", "/api/v1/decisions/{decision_id}/replay"): P.READ,
     ("GET", "/api/v1/positions"): P.READ, ("GET", "/api/v1/orders"): P.READ, ("GET", "/api/v1/reconciliation"): P.READ,
@@ -59,7 +60,7 @@ POLICY: dict[tuple[str, str], Permission | _Public] = {
     ("GET", "/api/v1/analytics/costs"): P.READ, ("GET", "/api/v1/analytics/equity"): P.READ, ("GET", "/api/v1/analytics/journal-health"): P.READ,
     ("GET", "/api/v1/analytics/metrics"): P.READ, ("GET", "/api/v1/analytics/kpis"): P.READ,
     ("GET", "/api/v1/settings/limits"): P.READ, ("GET", "/api/v1/settings/brokers"): P.READ, ("GET", "/api/v1/settings/notifications"): P.READ,
-    ("GET", "/api/v1/settings/secrets"): P.READ, ("GET", "/api/v1/setup/status"): P.READ,
+    ("GET", "/api/v1/settings/secrets"): P.READ, ("GET", "/api/v1/setup/status"): P.READ, ("GET", "/api/v1/connectivity"): P.READ,
     ("GET", "/api/v1/auth/me"): P.READ, ("POST", "/api/v1/auth/mfa/begin"): P.READ, ("POST", "/api/v1/auth/mfa/confirm"): P.READ,
     ("GET", "/api/v1/compliance"): P.READ, ("GET", "/api/v1/onboarding"): P.READ, ("GET", "/api/v1/compliance/documents/{document}"): P.READ, ("GET", "/api/v1/usage"): P.READ,
     # ---- trading actions ----

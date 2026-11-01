@@ -112,6 +112,11 @@ class SwitchableChartBridge:
     def connected(self) -> bool:
         return self._client is not None
 
+    @property
+    def client(self) -> StdioMcpClient | None:
+        """The live MCP client while connected, else None (market-data providers look it up per call)."""
+        return self._client
+
     async def capture(self, instrument: str, timeframe: str) -> ChartContext:
         return await self._inner.capture(instrument, timeframe)  # type: ignore[no-any-return]
 

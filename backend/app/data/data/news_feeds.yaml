@@ -2,9 +2,12 @@
 # before relying on it; a feed that errors is reported in NewsBundle.failed_sources, never silently
 # skipped. Override the whole file with HNYZON_NEWS_FEEDS_FILE.
 #
-# market:   which instrument families the feed is relevant to (all | NSE | crypto | forex)
+# market:   which instrument families the feed is relevant to (all | NSE | crypto | forex), or
+#           `context` for a feed that only the News tab and the Overview ticker use (it is never
+#           fed to an instrument's analysts).
 # filter:   true => keep only items whose headline matches the instrument's news_keywords
 #           (broad market feeds); false => the feed is already query-specific.
+# topic:    gold | fx | macro | india. A feed with a topic is also shown, unfiltered, on the News tab.
 feeds:
   - name: google_news
     url: "https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
@@ -14,11 +17,50 @@ feeds:
     url: "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"
     market: NSE
     filter: true
+    topic: india
   - name: livemint_markets
     url: "https://www.livemint.com/rss/markets"
     market: NSE
     filter: true
+    topic: india
   - name: moneycontrol_top
     url: "https://www.moneycontrol.com/rss/MCtopnews.xml"
     market: NSE
     filter: true
+    topic: india
+  # ---- News tab only (checked reachable 2026-10-31) ----
+  - name: gold_news
+    url: "https://news.google.com/rss/search?q=gold+price+OR+XAUUSD&hl=en-US&gl=US&ceid=US:en"
+    market: context
+    filter: false
+    topic: gold
+  - name: forex_news
+    url: "https://news.google.com/rss/search?q=forex+OR+EURUSD+OR+dollar+index&hl=en-US&gl=US&ceid=US:en"
+    market: context
+    filter: false
+    topic: fx
+  - name: fxstreet
+    url: "https://www.fxstreet.com/rss/news"
+    market: context
+    filter: false
+    topic: fx
+  - name: investing_com
+    url: "https://www.investing.com/rss/news_1.rss"
+    market: context
+    filter: false
+    topic: macro
+  - name: macro_news
+    url: "https://news.google.com/rss/search?q=Federal+Reserve+OR+inflation+OR+central+bank&hl=en-US&gl=US&ceid=US:en"
+    market: context
+    filter: false
+    topic: macro
+  - name: federal_reserve
+    url: "https://www.federalreserve.gov/feeds/press_all.xml"
+    market: context
+    filter: false
+    topic: macro
+  - name: ecb_press
+    url: "https://www.ecb.europa.eu/rss/press.html"
+    market: context
+    filter: false
+    topic: macro

@@ -52,7 +52,7 @@ def test_normalize_is_idempotent_on_every_canonical_symbol() -> None:
 
 def test_metadata_available() -> None:
     meta = M.meta("XAUUSD")
-    assert meta.currencies == ("USD",) and "gold" in meta.news_keywords
+    assert meta.currencies == ("USD",) and "gold price" in meta.news_keywords
     assert M.meta("EURUSD").currencies == ("EUR", "USD")
     with pytest.raises(UnknownInstrumentError):
         M.meta("NOPE")

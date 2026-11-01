@@ -1,8 +1,9 @@
-import { Activity, Bell, BookOpen, Bot, ChartCandlestick, ClipboardList, FlaskConical, Gauge, Inbox, Layers, ListChecks, LogOut, Moon, PanelLeft, Settings, ShieldCheck, Sun, UserRound, Wallet } from "lucide-react";
+import { Activity, Bell, BookOpen, Bot, CalendarDays, ChartCandlestick, ClipboardList, FlaskConical, Gauge, Inbox, Layers, ListChecks, LogOut, Moon, Newspaper, PanelLeft, Settings, ShieldCheck, Sun, UserRound, Wallet } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useOptionalAuth } from "../api/auth";
 import { Badge } from "../ui/Badge";
+import { ConnectivityBadge } from "./ConnectivityBadge";
 import { KillSwitch } from "./KillSwitch";
 import { useShell } from "./context";
 
@@ -16,6 +17,13 @@ const GROUPS = [
       { to: "/desk", label: "AI Desk", icon: Bot },
       { to: "/positions", label: "Positions", icon: Wallet },
       { to: "/markets", label: "Markets", icon: ChartCandlestick },
+    ],
+  },
+  {
+    label: "Market context",
+    links: [
+      { to: "/news", label: "News", icon: Newspaper },
+      { to: "/news-calendar", label: "News calendar", icon: CalendarDays },
     ],
   },
   {
@@ -160,6 +168,7 @@ export function Shell() {
               </Badge>
             )}
             <span className="spacer" />
+            <ConnectivityBadge />
             <label className="inline hide-sm">
               <span className="sr-only">Broker account</span>
               <select value={broker} onChange={(e) => setBroker(e.target.value)} aria-label="Broker account" data-testid="broker-switcher">
