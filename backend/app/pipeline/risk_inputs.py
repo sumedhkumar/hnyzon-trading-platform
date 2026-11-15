@@ -10,7 +10,8 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Protocol
+from decimal import Decimal, InvalidOperation
+from typing import Any, Protocol
 
 from sqlalchemy import func, select
 
@@ -34,6 +35,21 @@ from app.risk.limits import RiskLimits
 
 class RiskInputUnavailableError(HnyzonError):
     code = "risk_input_unavailable"
+
+
+def _alert_level(raw: dict[str, Any], *keys: str) -> Decimal | None:
+    """A positive, finite price from the alert payload (TradingView sends numbers as text); anything else is ignored."""
+    for key in keys:
+        value = raw.get(key)
+        if value is None or isinstance(value, bool):
+            continue
+        try:
+            price = Decimal(str(value).strip())
+        except (InvalidOperation, ValueError):
+            continue
+        if price.is_finite() and price > 0:
+            return price
+    return None
 
 
 class CalibrationSource(Protocol):
@@ -114,10 +130,15 @@ class RiskInputsAssembler:
         limits = await self._limits.effective_for(tenant_id, strategy_id)
         kill = await self._ks.effective(tenant_id, strategy_id)
         levels = verdict.advisory_levels
+        # Levels sent by the TradingView alert (the user's own strategy) win over the model's suggestion. They are still
+        # only advisory: compute_levels() rejects them if on the wrong side or outside the ATR / reward:risk bounds.
+        tv_stop = _alert_level(event.raw, "stop", "sl", "stop_loss")
+        tv_target = _alert_level(event.raw, "target", "tp", "take_profit")
         signal = Signal(
             direction=verdict.direction, source="ai" if verdict.ai_reviewed else "rules",
             confidence=verdict.confidence if verdict.ai_reviewed else None, ai_reviewed=verdict.ai_reviewed,
-            advisory_stop=levels.stop if levels else None, advisory_target=levels.target if levels else None,
+            advisory_stop=tv_stop if tv_stop is not None else (levels.stop if levels else None),
+            advisory_target=tv_target if tv_target is not None else (levels.target if levels else None),
         )  # fmt: skip
         inputs = RiskInputs(
             instrument=event.instrument, signal=signal, mode=cfg.execution_mode, profile=profile, now=now,

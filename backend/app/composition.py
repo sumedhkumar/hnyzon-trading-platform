@@ -9,6 +9,8 @@ above all of them - it is the one place where a decision pipeline is connected t
 
 from __future__ import annotations
 
+import re
+
 import asyncio
 import contextlib
 import uuid
@@ -270,6 +272,38 @@ class Stack:
 
     reconciliation_state: dict[str, Any] | None = None
     backtests: Any = None  # the BacktestService, created on first use (it imports this module)
+
+
+_STATUS_HEADLINE = {
+    "executed": "\u2705 Order placed",
+    "judged": "\u23f3 Waiting for your approval",
+    "blocked": "\U0001f6ab Not traded",
+    "rejected": "\u274c Not traded",
+}
+
+
+def _friendly_reason(reason: str | None) -> str:
+    """Turn an internal block reason into a sentence a person can read."""
+    text = (reason or "").strip()
+    if not text:
+        return "The checks did not pass."
+    m = re.match(r"pipeline error \((\w+)\)", text)
+    if m:
+        name = re.sub(r"(?<!^)(?=[A-Z])", " ", m.group(1)).removesuffix(" Error").lower()
+        return f"The system hit a problem ({name}), so it stopped before placing anything."
+    return text[:1].upper() + text[1:]
+
+
+def _decision_lines(verdict: Any, block_reason: str | None, status: str) -> tuple[str, ...]:
+    """The body of the decision notification: a headline, the why, and a reassurance when nothing was traded."""
+    lines = [_STATUS_HEADLINE.get(status, f"Status: {status}")]
+    if verdict:
+        lines.append(f"Confidence {verdict.confidence}: {verdict.thesis[:200]}")
+    else:
+        lines.append(f"Why: {_friendly_reason(block_reason)}")
+    if status in ("blocked", "rejected"):
+        lines.append("No order was sent. Your account is unchanged.")
+    return tuple(lines)
 
 
 def _default_vault(settings: Settings) -> KeyVault:
@@ -779,10 +813,7 @@ def build_stack(
             NotificationEvent(
                 EventType.NEW_DECISION,
                 f"Decision: {title_core}",
-                (
-                    *base,
-                    f"Result: {result.status}",
-                ),
+                _decision_lines(verdict, entry.block_reason, result.status),
             ),
         )
         if result.status == "executed" and risk is not None:

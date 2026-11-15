@@ -1,0 +1,22 @@
+//@version=6
+// Hnyzon pipeline test signal: EMA 9/21 cross on the chart timeframe. For testing the signal path, not a trading edge.
+// Create two alerts (condition: this indicator -> "Hnyzon BUY" / "Hnyzon SELL", once per bar close) with a webhook URL
+// and the JSON message from docs/webhooks.md. Use EURUSD on the 15 minute chart to match "Starter - EURUSD M15".
+indicator("Hnyzon EMA Cross Test", overlay = true)
+
+fastLen = input.int(9, "Fast EMA", minval = 1)
+slowLen = input.int(21, "Slow EMA", minval = 1)
+
+fast = ta.ema(close, fastLen)
+slow = ta.ema(close, slowLen)
+
+buySignal  = ta.crossover(fast, slow)
+sellSignal = ta.crossunder(fast, slow)
+
+plot(fast, "Fast", color = color.new(color.teal, 0))
+plot(slow, "Slow", color = color.new(color.orange, 0))
+plotshape(buySignal,  "Buy",  shape.triangleup,   location.belowbar, color.green, size = size.small)
+plotshape(sellSignal, "Sell", shape.triangledown, location.abovebar, color.red,   size = size.small)
+
+alertcondition(buySignal,  "Hnyzon BUY",  "Hnyzon EMA cross buy")
+alertcondition(sellSignal, "Hnyzon SELL", "Hnyzon EMA cross sell")
